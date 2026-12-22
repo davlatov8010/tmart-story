@@ -11,10 +11,10 @@ KEYFILE = os.environ.get("KEYFILE", "")      # to'liq serverda: yangi kalit bot 
 KEYHOW = ("\n\n1. publish.buffer.com/settings/api ni oching, <b>New Key</b> bosing, eng uzun muddatni tanlang, kalitni nusxalang\n2. Kalitni shu botga yuboring. Tekshirib, xabaringizni darrov o'chirib tashlayman." if KEYFILE else "\n\n1. publish.buffer.com/settings/api ni oching, <b>New Key</b> bosing, eng uzun muddatni tanlang, kalitni nusxalang\n"
           "2. github.com/davlatov8010/tmart-story/settings/environments ni oching, <b>story</b> ga kiring\n"
           "3. <b>INSTAGRAM</b> yonidagi qalamchani bosing, yangi kalitni qo'ying, saqlang\n\nKalitni bu yerga yozmang. Almashtirsangiz, o'zim sezaman va sizga aytaman.")
-VER = 5                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
+VER = 6                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
 DEL = "\n\n🗑 bosilsa, story ochiladi. U yerda ⋯ → Delete ni bosing."
-PLAN, HELP = "📅 Reja", "❓ Yordam"
-MENU = {"keyboard": [[{"text": PLAN}, {"text": HELP}]], "resize_keyboard": True, "is_persistent": True}
+PLAN, HELP, LAB = "📅 Reja", "❓ Yordam", "🧪 Sinov"
+MENU = {"keyboard": [[{"text": PLAN}, {"text": HELP}], [{"text": LAB}]], "resize_keyboard": True, "is_persistent": True}
 
 def call(method, **a):
     r = urllib.request.Request(f"{API}/bot{os.environ['TG_TOKEN'].strip()}/{method}", json.dumps(a).encode(), {"Content-Type": "application/json"})
@@ -25,6 +25,11 @@ def call(method, **a):
         except Exception: m = ""
         raise RuntimeError(f"Telegram {method}: HTTP {e.code} {m}") from None
     except urllib.error.URLError: raise RuntimeError(f"Telegram {method}: ulanib bo'lmadi") from None
+def download(fid):
+    u = f"{API}/file/bot{os.environ['TG_TOKEN'].strip()}/{call('getFile', file_id=fid)['file_path']}"
+    try:
+        with urllib.request.urlopen(u, timeout=60) as x: return x.read()
+    except Exception: raise RuntimeError("Telegram'dan rasm olinmadi") from None      # havolada token bor, logga chiqmasin
 def owner(): return os.environ.get("TG_CHAT_ID", "").strip()
 def auto(): return any(os.environ.get(n, "").strip() for n in ("BUFFER_KEY", "IG_TOKEN"))      # Instagram ulanganmi
 def quiet(): return not 8 <= now().hour < 23 and os.environ.get("TMART_QUIET", "1") == "1"       # tunda o'zi xabar yozmaydi, faqat bosishlarga javob beradi
@@ -37,7 +42,7 @@ def day(d):
 class Bot:
     """s: {offset, sent, ok, did, swap, seen, rem, ver}; done: Instagramga chiqqanlar."""
     def __init__(b, posts, s, done, url, prep=None):
-        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.used = False; b.probe = None; b.path = ""       # live: haqiqiy sinovda story chiqaruvchi funksiya
+        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.used = False; b.probe = None; b.path = ""; b.pub = b.put = None       # sinov rejimi: story chiqaradi, rasmni saqlaydi; live: haqiqiy sinovda story chiqaruvchi funksiya
         for k in ("sent", "ok", "did", "swap", "seen", "rem"): s.setdefault(k, {})
     def src(b, p): return b.by.get(b.s["swap"].get(p["id"]), p)       # almashtirilgan bo'lsa, boshqa rasm
     def img(b, p):
@@ -112,6 +117,7 @@ class Bot:
                 try: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
                 except RuntimeError as e:
                     if "not modified" not in str(e): raise
+        elif act == "lab": note = b.labpress(k, mid)
         elif act == "key":
             if b.s.get("key", {}).get("start") and k.isdigit():
                 end = dt.date.fromisoformat(b.s["key"]["start"]) + dt.timedelta(days=int(k)); b.s["key"]["end"] = str(end)
@@ -144,8 +150,8 @@ class Bot:
         return (f"Qo'yilgan: {n} ta, oldinda: {len(left)} ta" + (f" ({when(left[-1]).day}-{MON[when(left[-1]).month-1]}gacha)\n" if left else "\n")
                 + ("Instagram ulangan: story o'zi chiqadi" if auto() else "Instagram ulanmagan: story'ni o'zingiz qo'yasiz"))
     def help(b):
-        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: vaqti kelganda chiqadi\n🔄 <b>Almashtirish</b>: o'rniga boshqa rasm\n🗑 <b>O'chirish</b>: hali chiqmagan bo'lsa bekor qiladi, chiqqan bo'lsa story'ni ochadi, u yerda o'zingiz o'chirasiz\n\nHech narsa bosmasangiz, story chiqmaydi.\n"
-                + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin. Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ham javob beraman, lekin yangi rasmlarni 08:00 dan keyin yuboraman.")
+        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: vaqti kelganda chiqadi\n🔄 <b>Almashtirish</b>: o'rniga boshqa rasm\n🗑 <b>O'chirish</b>: hali chiqmagan bo'lsa bekor qiladi, chiqqan bo'lsa story'ni ochadi, u yerda o'zingiz o'chirasiz\n\nHech narsa bosmasangiz, story chiqmaydi.\n\n🧪 <b>Sinov</b>: o'z rasmingizni yuborasiz, tasdiqlasangiz darrov story bo'lib chiqadi\n"
+                + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + ("\n⏳ Javob odatda bir necha soniyada keladi." if KEYFILE else "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin.") + " Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ham javob beraman, lekin yangi rasmlarni 08:00 dan keyin yuboraman.")
     def read(b, wait=0):
         """Yangi xabar va bosishlarni o'qiydi; nechta bo'lganini qaytaradi."""
         ups = call("getUpdates", offset=b.s.get("offset", 0), timeout=wait, allowed_updates=["message", "callback_query"])
@@ -162,15 +168,18 @@ class Bot:
                         b.say("⚠️ Bajarib bo'lmadi. Birozdan keyin tugmani yana bosing."); raise
                 elif KEYFILE and re.fullmatch(r"[\w.\-]{25,300}", m.get("text", "").strip()): b.newkey(m)
                 else:
-                    t = m.get("text", ""); f = b.plan if t in (PLAN, "/reja") else b.help
+                    t = m.get("text", "")
+                    if t in (LAB, "/sinov"): b.lab(); continue
+                    if any(m.get(x) for x in ("photo", "document", "video", "animation", "sticker")): b.photo(m); continue
+                    f = b.plan if t in (PLAN, "/reja") else b.help
                     b.say(f(), reply_markup=MENU)
             except Exception as e: poster.log(f"XATO: {e}")
         return len(ups)
     def upgrade(b):
-        call("setMyCommands", commands=[dict(command="reja", description="7 kunlik reja"), dict(command="yordam", description="Tugmalar nima qiladi")])
+        call("setMyCommands", commands=[dict(command="reja", description="7 kunlik reja"), dict(command="sinov", description="O'z rasmingizni story qilish"), dict(command="yordam", description="Tugmalar nima qiladi")])
         call("setMyShortDescription", short_description="T-MART uchun har kuni 2 ta tayyor story")
         call("setMyDescription", description="🍜 T-MART story yordamchisi\n\nHar kuni 2 ta tayyor story yuboraman. Yoqsa ✅ bosasiz, yoqmasa 🔄 almashtirasiz.")
-        b.say("✨ <b>Bot yangilandi</b>\n\nQo'yilmagan rasmda: ✅ Qo'yamiz va 🔄 Almashtirish\nQo'yilganida: faqat 🗑 O'chirish\n🗓 Sanalar tartibli joyga ko'chirildi", reply_markup=MENU)
+        b.say("✨ <b>Bot yangilandi</b>\n\n🧪 <b>Sinov</b> tugmasi qo'shildi: uni bosib, rasm yuborasiz. Story qilib ko'rsataman, tasdiqlasangiz Instagramga chiqadi.", reply_markup=MENU)
         b.s["ver"] = VER
         for k, mid in b.s["sent"].items():
             if k in b.by and now() < when(b.by[k]) + poster.LATE:
@@ -204,6 +213,58 @@ class Bot:
         p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); c, kb = b.testview(False); b.path = b.img(p) if b.live else ""
         r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption=c, parse_mode="HTML", reply_markup=kb)
         poster.log(f"Sinov yuborildi: {r['message_id']}")
+    def lab(b):
+        """Sinov rejimi: holatni tekshiradi va egasidan rasm kutadi."""
+        a = ["✅ Bot ishlayapti"]; s = b.s
+        if not auto(): a.append("▫️ Instagram ulanmagan")
+        else:
+            try: b.probe and b.probe(); a.append("✅ Instagram ulangan")
+            except Exception as e: a.append("⚠️ Instagram ulanishida xato: " + str(e).replace("<", "")[:200])
+        for p in [p for p in b.posts if when(p) > now()][:1]: a.append(f"{'✅' if s['ok'].get(p['id']) else '▫️'} {day(when(p))}, {when(p):%H:%M} «{b.src(p).get('title', 'Story')}»: " + ("tasdiqlangan" if s["ok"].get(p["id"]) else "hali tasdiqlanmagan"))
+        if b.pub: s["labt"] = time.time(); a.append("\n📷 <b>Endi menga rasm yuboring.</b>\nUni story qilib ko'rsataman, tugmani bossangiz Instagramga chiqadi.")
+        b.say("🧪 <b>Sinov rejimi</b>\n\n" + "\n".join(a), reply_markup=MENU)
+    def photo(b, m):
+        """Sinov rejimida egasi yuborgan rasm: story o'lchamiga keltirib, tugma bilan qaytaradi."""
+        if not b.pub or time.time() - b.s.get("labt", 0) > 3600: b.say("Rasmni story qilish uchun avval 🧪 <b>Sinov</b> ni bosing, keyin rasmni qayta yuboring.", reply_markup=MENU); return
+        doc = m.get("document") or {}; f = m["photo"][-1] if m.get("photo") else doc if doc.get("mime_type", "").startswith("image/") else None
+        if not f: b.say("Hozircha faqat rasm qabul qilaman. Iltimos, rasm yuboring."); return
+        if f.get("file_size", 0) > 19_000_000: b.say("⚠️ Rasm juda katta. Uni fayl qilib emas, oddiy rasm qilib yuboring."); return
+        try: path = b.put(download(f["file_id"]))
+        except Exception as e: poster.log(f"XATO: rasm: {type(e).__name__}"); b.say("⚠️ Bu rasmni ocholmadim. Fayl qilib emas, oddiy rasm qilib qayta yuboring."); return
+        c, kb = b.labview("yangi"); r = call("sendPhoto", chat_id=owner(), photo=b.url(path), caption=c, parse_mode="HTML", reply_markup=kb)
+        x = b.s.setdefault("lab", {}); x[str(r["message_id"])] = path; b.s["labt"] = time.time()
+        for k in list(x)[:-20]: x.pop(k)
+    def labview(b, st, d={}):
+        B = lambda t, k: {"text": t, "callback_data": "lab:" + k}; link = d.get("link")
+        t, rows = {"yangi": ("Story shunday ko'rinadi. Hali chiqmagan.\n\n📲 bosilsa, Instagramga <b>hozir</b> chiqadi, hamma ko'radi.", [[B("📲 Instagramga chiqarish", "go")], [B("❌ Bekor qilish", "no")]]),
+                   "ket": ("⏳ Instagramga yuborildi, 1–5 daqiqa kuting. Natijasini shu yerga yozaman.", []),
+                   "joylandi": ("🎉 Instagramga chiqdi!" + (DEL if link else ""), [[{"text": "🗑 O'chirish", "url": link}]] if link else []),
+                   "xato": ("⚠️ Chiqmadi. Sababi: " + d.get("why", "").replace("<", "")[:300] + "\n\nQayta urinish uchun rasmni yana yuboring.", []),
+                   "bekor": ("❌ Bekor qilindi, Instagramga chiqmadi.", []),
+                   "noaniq": ("❓ Chiqqan-chiqmagani noma'lum. Instagramni tekshiring.", [])}[st]
+        return "🧪 <b>Sinov</b>\n\n" + t, {"inline_keyboard": rows}
+    def labdraw(b, mid, st, d={}):
+        c, kb = b.labview(st, d)
+        try: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
+        except RuntimeError as e:
+            if "not modified" not in str(e): raise
+    def labpress(b, k, mid):
+        """Bitta yuborilgan rasm ko'pi bilan bir marta chiqadi."""
+        key = f"sinov-{mid}"
+        if key in b.done: b.labstate(key); return ""
+        path = b.s.get("lab", {}).pop(str(mid), None)
+        if not path:
+            call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []}); return "Bu eski rasm. Qaytadan 🧪 Sinov ni bosib, rasm yuboring."
+        if k != "go" or not b.pub: b.labdraw(mid, "bekor"); return ""
+        try: b.labdraw(mid, "ket")
+        except RuntimeError as e: poster.log(f"XATO: {e}")
+        try: b.pub(key, path)
+        except Exception as e:
+            poster.log(f"XATO: {e}")
+            if key not in b.done: b.labdraw(mid, "xato", {"why": str(e)}); return ""
+        b.labstate(key); return ""
+    def labstate(b, key):
+        d = b.done[key]; b.labdraw(int(key[6:]), {"yuborildi": "ket"}.get(d["state"], d["state"]), d)
     def newkey(b, m):
         """Egasi yuborgan yangi Buffer kaliti: xabarni o'chiradi, tekshiradi, saqlaydi."""
         try: call("deleteMessage", chat_id=owner(), message_id=m["message_id"])

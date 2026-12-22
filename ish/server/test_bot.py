@@ -4,7 +4,9 @@ R="/home/user/tmart-story";ig=[];tgc=[];upd=[];late=[];mid=[100];made=[];BUF={"c
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass
     def out(s,o,c=200): s.send_response(c);s.end_headers();s.wfile.write(json.dumps(o).encode())
-    def do_GET(s): s.out({"user_id":"5"} if s.path.startswith("/me") else {"status_code":"FINISHED"})
+    def do_GET(s):
+        if "/file/bot" in s.path: s.send_response(200);s.end_headers();s.wfile.write(FILE[0]);return
+        s.out({"user_id":"5"} if s.path.startswith("/me") else {"status_code":"FINISHED"})
     def do_POST(s):
         b=s.rfile.read(int(s.headers["Content-Length"]))
         if s.path=="/gql":
@@ -22,6 +24,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 if a["timeout"] and late: upd.append(late.pop(0))
                 return s.out({"ok":True,"result":[u for u in upd if u["update_id"]>=a["offset"]]})
             if m=="answerCallbackQuery": return s.out({"description":"query is too old"},400)
+            if m=="getFile": return s.out({"ok":True,"result":{"file_path":"photos/1.jpg"}})
             mid[0]+=1;return s.out({"ok":True,"result":{"message_id":mid[0]}})
         ig.append((s.path,b.decode()));s.out({"id":"7"})
 sv=http.server.ThreadingHTTPServer(("127.0.0.1",0),H);threading.Thread(target=sv.serve_forever,daemon=True).start();B=f"http://127.0.0.1:{sv.server_port}"
@@ -116,8 +119,32 @@ import shutil
 L=d+"-oracle";shutil.copytree(d,L,ignore=shutil.ignore_patterns(".git"));os.makedirs(L+"/server/oracle",exist_ok=True);[shutil.copy("/home/user/tmart-story/server/oracle/"+f,L+"/server/oracle/") for f in ("loop.sh","sozla.py")]
 def km(t): u=msg(t);u["message"]["message_id"]=9;return u
 KF=L+"-key";open(KF,"w").write("BSECRET3");LS=lambda:json.load(open(L+"/state.json"))
+XM=[0]
 def orc():
-    ig.clear();tgc.clear();r=subprocess.run(["bash",L+"/server/oracle/loop.sh"],env={"PATH":os.environ["PATH"],"HOME":L,"KEYFILE":KF,"ONCE":"1","BASE_URL":"https://srv.test","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"3","TMART_QUIET":"0"},capture_output=True,text=True);assert "SECRET" not in r.stdout+r.stderr and "Traceback" not in r.stderr and "XATO" not in r.stdout,r.stdout+r.stderr
+    ig.clear();tgc.clear();r=subprocess.run(["bash",L+"/server/oracle/loop.sh"],env={"PATH":os.environ["PATH"],"HOME":L,"KEYFILE":KF,"ONCE":"1","BASE_URL":"https://srv.test","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"3","TMART_QUIET":"0"},capture_output=True,text=True);assert "SECRET" not in r.stdout+r.stderr and "Traceback" not in r.stderr and (XM[0] or "XATO" not in r.stdout),r.stdout+r.stderr
 j=LS();j["ig"]={};j["tg"].update(ok={"A":True},did={},swap={},rem={},sent={"A":501,"B":503},seen={});json.dump(j,open(L+"/state.json","w"));made.clear();late.clear();orc();assert len(made)==1 and made[0]["assets"][0]["image"]["url"].startswith("https://srv.test/s/") and LS()["ig"]["A"]["state"]=="joylandi"
 late[:]=[btn("sw:B",m=503)];orc();sw=LS()["tg"]["swap"];assert "B" in sw and os.path.exists(L+"/s/x/B_"+sw["B"]+".jpg") and any(a["media"]["media"].startswith("https://srv.test/s/x/") for a in T("editMessageMedia")) and len(made)==1;print("ok: Oracle: GitHub'siz chiqaradi, almashtiradi, holatni serverda saqlaydi")
 late[:]=[km("YANGIKALIT_abcdefghijklmnopqrstuvwxyz1")];orc();assert open(KF).read().startswith("YANGIKALIT") and oct(os.stat(KF).st_mode)[-3:]=="600" and T("deleteMessage") and M("Yangi kalit ishlayapti");BUF["dead"]=1;late[:]=[km("XATOKALIT_abcdefghijklmnopqrstuvwxyz1")];orc();assert open(KF).read().startswith("YANGIKALIT") and M("ishlamadi");BUF["dead"]=0;print("ok: Oracle: yangi kalitni botdan oladi, xabarni o'chiradi, xatosini saqlamaydi")
+
+# 🧪 Sinov rejimi: egasi rasm yuboradi, tasdiqlasa story bo'ladi
+import io
+def pic(w,h,f="JPEG",c=(200,30,30)): x=io.BytesIO();Image.new("RGB",(w,h),c).save(x,f);return x.getvalue()
+FILE=[pic(1280,960)]
+def ph(who=42,**k): u=msg("",who);del u["message"]["text"];u["message"].update(k or {"photo":[{"file_id":"a"},{"file_id":"b","file_size":9}]});return u
+BUF.update(create={"__typename":"PostActionSuccess","post":{"id":"p1"}},status="sent",link="https://ig/s/9",dead=0,boom=0)
+j=LS();j["ig"]={};j["tg"].update(ok={"B":True},did={},swap={},rem={},sent={"A":501,"B":503},seen={});json.dump(j,open(L+"/state.json","w"));open(KF,"w").write("BSECRET3")
+SV=lambda:{k:LS()["tg"][k] for k in("ok","did","swap","sent")};LIG=lambda:LS()["ig"];cap=lambda:[a["caption"] for a in T("editMessageCaption")];last=lambda:int(list(LS()["tg"]["lab"])[-1])
+def go(*u):
+    late[:]=list(u);orc()
+    while late: orc()
+PH=lambda:[a for a in T("sendPhoto") if "Sinov" in a["caption"]]
+made.clear();go();b4=SV();go(ph());assert not PH() and M("avval 🧪");print("ok: sinov: rejimsiz yuborilgan rasm chiqmaydi")
+go(msg("🧪 Sinov"));r=M("Sinov rejimi");assert len(r)==1 and "✅ Instagram ulangan" in r[0]["text"] and "rasm yuboring" in r[0]["text"] and "🧪 Sinov" in str(r[0]["reply_markup"])
+go(ph(666));assert not PH();go(ph());p=PH()[0];assert K(p)==["📲 Instagramga chiqarish","❌ Bekor qilish"];im=Image.open(L+p["photo"].replace("https://srv.test",""));assert im.size==(1080,1920) and im.getpixel((540,960))[0]>180 and im.getpixel((540,100))[0]<150 and not made and SV()==b4;print("ok: sinov: rasm story o'lchamida qaytadi, tasdiqsiz chiqmaydi, begonaniki olinmaydi")
+m1=last();go(btn("lab:go",666,m=m1));assert not made;go(btn("lab:go",m=m1));assert len(made)==1 and made[0]["assets"][0]["image"]["url"]==p["photo"] and LIG()[f"sinov-{m1}"]["state"]=="joylandi" and "Instagramga chiqdi" in cap()[-1] and K(T("editMessageCaption")[-1])==["🗑 O'chirish*"] and SV()==b4;go(btn("lab:go",m=m1));go(btn("lab:no",m=m1));assert len(made)==1;print("ok: sinov: tasdiqlansa bir marta chiqadi, jadvalga tegmaydi")
+go(ph());m2=last();go(btn("lab:no",m=m2));assert "Bekor" in cap()[-1];go(btn("lab:go",m=m2));assert len(made)==1;print("ok: sinov: bekor qilingani chiqmaydi")
+go(ph());m3=last();BUF["status"]="sending";go(btn("lab:go",m=m3));assert LIG()[f"sinov-{m3}"]["state"]=="yuborildi" and "yuborildi" in cap()[-1];BUF["status"]="sent";go();assert len(made)==2 and "Instagramga chiqdi" in cap()[-1];print("ok: sinov: kechiksa natijasi keyin yoziladi, qayta yubormaydi")
+XM[0]=1;go(ph());m4=last();BUF["create"]={"__typename":"LimitReachedError","message":"limit"};go(btn("lab:go",m=m4));assert "Chiqmadi" in cap()[-1] and f"sinov-{m4}" not in LIG();BUF["create"]={"__typename":"PostActionSuccess","post":{"id":"p1"}}
+go(ph(video={"file_id":"v"}));assert M("faqat rasm") and not PH();FILE[0]=b"buzuq";go(ph());assert M("ocholmadim") and not PH();FILE[0]=pic(1080,1920,"PNG");go(ph(document={"file_id":"d","mime_type":"image/png"}));im=Image.open(L+PH()[0]["photo"].replace("https://srv.test",""));assert im.getpixel((5,5))[0]>180;print("ok: sinov: xato, video va buzuq rasm tushuntiriladi; tik rasm to'liq turadi")
+j=LS();j["tg"]["labt"]-=4000;json.dump(j,open(L+"/state.json","w"));go(ph());assert M("avval 🧪") and not PH();print("ok: sinov: rejim 1 soatdan keyin o'zi tugaydi")
+print("HAMMASI O'TDI")

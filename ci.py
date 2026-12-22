@@ -35,6 +35,22 @@ def prep(jobs):
     if not git("diff", "--cached", "--name-only", "--", "s/x").stdout: return
     git("commit", "-qm", "Almashtirilgan rasm", "--", "s/x"); push()
 bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0; bot.probe = buf.channel
+def put(data):
+    """Egasi yuborgan rasmni 1080x1920 qiladi: nisbati boshqa bo'lsa, chetlari shu rasmning xira nusxasi bilan to'ladi."""
+    import glob, io, secrets
+    from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+    im = Image.open(io.BytesIO(data)); im.draft("RGB", (2160, 3840)); im = ImageOps.exif_transpose(im)
+    if im.mode in ("RGBA", "LA", "P"): im = im.convert("RGBA"); w = Image.new("RGB", im.size, "white"); w.paste(im, mask=im.getchannel("A")); im = w
+    im = im.convert("RGB"); W, H = 1080, 1920
+    if abs(im.width / im.height - W / H) < .02: out = ImageOps.fit(im, (W, H), Image.LANCZOS)
+    else:
+        out = ImageOps.fit(im, (W // 8, H // 8)).filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BICUBIC); out = ImageEnhance.Brightness(out).enhance(.6)
+        z = ImageOps.contain(im, (W, H), Image.LANCZOS); out.paste(z, ((W - z.width) // 2, (H - z.height) // 2))
+    os.makedirs(here + "/s/x", exist_ok=True)
+    for f in glob.glob(here + "/s/x/m_*.jpg"):
+        if time.time() - os.path.getmtime(f) > 7 * 86400: os.remove(f)
+    p = f"s/x/m_{secrets.token_hex(8)}.jpg"; out.save(f"{here}/{p}", quality=92); return p
+if env("BUFFER_KEY") and LOCAL: bot.put = put; bot.pub = lambda k, path: buf.publish(k, url(path), full["ig"], keep_push, 12)      # holat chiqarishdan oldin yoziladi
 if env("TG_TOKEN"):
     try:
         active = bot.step()
@@ -58,7 +74,9 @@ if env("TG_TOKEN") and tg.owner():
     try:
         for k, v in full["ig"].items():
             was = old.get(k, (None, None))
-            if (v.get("state"), v.get("link")) == was or k not in bot.by: continue
+            if (v.get("state"), v.get("link")) == was: continue
+            if k.startswith("sinov-") and int(k[6:]) < 10**9: bot.labstate(k)      # kattasi: GitHub'dagi eski sinov
+            if k not in bot.by: continue
             p = bot.by[k]; name = bot.src(p).get("title", k)
             if v.get("state") != was[0]: bot.say({"joylandi": f"🎉 «{name}» Instagramga chiqdi!", "noaniq": f"❓ «{name}» chiqqan-chiqmagani noma'lum. Instagramni tekshiring, yo'q bo'lsa o'zingiz qo'yib yuboring.", "xato": f"⚠️ «{name}» Instagramga chiqmadi. O'zingiz qo'yib yuboring."}.get(v["state"], f"⏳ «{name}» yuborildi, natijasini kutyapman. Instagramni ham tekshirib ko'ring."))
             if k in full["tg"]["sent"]: bot.redraw(p, full["tg"]["sent"][k])
