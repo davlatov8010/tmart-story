@@ -9,7 +9,7 @@ Har oyda bir marta: `posts.json` dagi oxirgi sanadan keyingi har kunga 2 tadan (
 - 1080x1920, har rasm bitta kulgili yoki aqlli g'oya: narsa ramyonga o'xshatiladi (chek, metro xaritasi, diplom...). Oddiy "taom surati + yozuv" emas.
 - Har kuni rang, shrift va tuzilish boshqacha. `posts.json` dagi eski sarlavha va g'oyalar takrorlanmaydi.
 - O'zbekcha, lotin; o‘ g‘ da ‘ belgisi, boshqa joyda ’. "T‑MART" bo'linmaydi (`TM`).
-- Faqat tasdiqlangan faktlar: "Somsa City yonida", 10:00–22:00. Narx, chegirma, sharh, statistika o'ylab topilmaydi. Do'kon ko'rinishi deb sun'iy rasm berilmaydi. Haqiqiy odam surati yo'q.
+- Faqat tasdiqlangan faktlar: "Somsa City yonida", 10:00–22:00, mijoz ramyonni do'konda o'zi pishirib yeyishi mumkin. Narx, chegirma, sharh, statistika o'ylab topilmaydi. Do'kon ko'rinishi deb sun'iy rasm berilmaydi. Haqiqiy odam surati yo'q.
 - Yozuvlar yuqoridan 250px dan past, pastdan 1750px dan tepada, chetdan kamida 60px. Hech narsa kesilmasin, ustma-ust tushmasin: varaqni ko'zdan kechiring.
 - Bayram va sanalarni hisobga oling; ishonchsiz sanani yozmang.
 
