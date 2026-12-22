@@ -21,7 +21,6 @@ bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0
 if env("TG_TOKEN"):
     try:
         active = bot.step()
-        if env("TEST") == "true" and tg.owner(): bot.test(); active = 1; tg.LISTEN = max(tg.LISTEN, 300) if tg.LISTEN else 0
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     keep()
 old = {k: v.get("state") for k, v in full["ig"].items()}; bad = []
@@ -56,6 +55,9 @@ if env("TG_TOKEN") and tg.owner():
             if bot.s["rem"].get(k) != "err": bot.s["rem"][k] = "err"; bot.say(f"⚠️ «{bot.src(bot.by[k]).get('title', k)}» hali chiqmadi, yana urinaman. Sababi: {why.replace('<', '')}")
     except Exception as e: poster.log(f"XATO: {e}")
     keep()
+if env("TG_TOKEN") and env("TG_CHAT_ID") and env("TEST") == "true":
+    try: bot.test(); active = 1; tg.LISTEN = max(tg.LISTEN, 300) if tg.LISTEN else 0
+    except Exception as e: poster.log(f"XATO: {e}"); rc = 1
 if env("TG_TOKEN") and env("TG_CHAT_ID") and active:
     try: bot.listen(keep)
     except Exception as e: poster.log(f"XATO: {e}")

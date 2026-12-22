@@ -7,7 +7,8 @@ AHEAD = dt.timedelta(hours=16)      # rasm chiqishidan shuncha oldin yuboriladi
 SOON = dt.timedelta(hours=1)        # tanlanmagan rasmni shuncha oldin eslatadi
 LISTEN = float(os.environ.get("TMART_LISTEN", "120"))   # tugma bosilgach yana shuncha soniya kutib turadi
 KEYEND = dt.date(2027, 1, 22)       # Buffer kaliti muddati; yangilansa, shuni ham o'zgartiring
-VER = 3                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
+VER = 4                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
+DEL = "\n\n🗑 bosilsa, story ochiladi. U yerda ⋯ → Delete ni bosing."
 PLAN, HELP = "📅 Reja", "❓ Yordam"
 MENU = {"keyboard": [[{"text": PLAN}, {"text": HELP}]], "resize_keyboard": True, "is_persistent": True}
 
@@ -41,19 +42,21 @@ class Bot:
         return [{**p, "image": b.img(p), "ok": p["id"] not in b.s["did"] and b.s["ok"].get(p["id"], p.get("ok") is True)} for p in b.posts]
     def icon(b, k):
         if k in b.done: return {"joylandi": "🎉", "xato": "⚠️"}.get(b.done[k].get("state"), "⏳")
-        return "🎉" if k in b.s["did"] else {True: "✅", False: "❌"}.get(b.s["ok"].get(k), "▫️")
+        return "🎉" if k in b.s["did"] else "✅" if b.s["ok"].get(k) else "▫️"
     def view(b, p):
         k, t, ok = p["id"], when(p), b.s["ok"].get(p["id"]); hm = f"{t:%H:%M}"; past = now() >= t + poster.LATE
-        yes, no, sw = ("✅ Qo'yamiz", "ok:" + k), ("❌ Yo'q", "no:" + k), ("🔄 Boshqasini ber", "sw:" + k)
-        swap = [] if b.src(p).get("fixed") else [sw]; full = False
-        if k in b.done: st, rows = {"joylandi": "🎉 Instagramga chiqdi.", "xato": "⚠️ Instagramga chiqmadi. O'zingiz qo'yib yuboring."}.get(b.done[k].get("state"), "⏳ Instagramga yuborildi, natijasini kutyapman."), []
-        elif k in b.s["did"]: st, rows = "🎉 Qo'yilgan. Barakalla!", []
-        elif past: st, rows = "⏰ Vaqti o'tib ketdi.", []
-        elif ok is True and auto(): st, rows = f"✅ Tasdiqlandi. {hm} da o'zi chiqadi.", [[("❌ Bekor qilish", "no:" + k)]]
-        elif ok is True: full = True; st, rows = f"✅ Tanlandi. {hm} da eslataman.\n\n1. Rasmni oching va saqlang\n2. Instagram story'ga qo'ying\n3. «Qo'ydim» ni bosing", [[("📲 Qo'ydim", "did:" + k)], [("❌ Bekor qilish", "no:" + k)]]
-        elif ok is False: st, rows = "❌ Bu story qo'yilmaydi.", [[("✅ Qo'yamiz", "ok:" + k), *swap]]
-        else: st, rows = "Qo'yamizmi?", [[yes], [*swap, no]]
-        kb = [[{"text": a, "callback_data": d} for a, d in r] for r in rows]
+        yes, dl, sw = ("✅ Qo'yamiz", "ok:" + k), ("🗑 O'chirish", "no:" + k), ("🔄 Almashtirish", "sw:" + k)
+        rows, full, link = [], False, ""; d = b.done.get(k, {})
+        if d.get("state") == "joylandi": link = d.get("link", ""); st = "🎉 Instagramga chiqdi." + (DEL if link else "")
+        elif d.get("state") == "xato": st = "⚠️ Instagramga chiqmadi. O'zingiz qo'yib yuboring."
+        elif d: st = "⏳ Instagramga yuborildi, natijasini kutyapman."
+        elif k in b.s["did"]: st = "🎉 Qo'yilgan. Barakalla!"
+        elif past: st = "⏰ Vaqti o'tib ketdi."
+        elif ok is True and auto(): st, rows = f"✅ Qo'yiladi: {hm} da o'zi chiqadi.", [[dl]]
+        elif ok is True: full = True; st, rows = f"✅ Tanlandi. {hm} da eslataman.\n\n1. Rasmni oching va saqlang\n2. Instagram story'ga qo'ying\n3. «Qo'ydim» ni bosing", [[("📲 Qo'ydim", "did:" + k)], [dl]]
+        else: st, rows = "Hali qo'yilmagan.", [[yes] if b.src(p).get("fixed") else [yes, sw]]
+        kb = [[{"text": a, "callback_data": c} for a, c in r] for r in rows]
+        if link: kb = [[{"text": "🗑 O'chirish", "url": link}]]
         if full: kb.insert(0, [{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}])
         return f"🍜 <b>{b.src(p).get('title', 'Story')}</b>\n🗓 {day(t)}, {hm}\n\n{st}", {"inline_keyboard": kb}
     def say(b, text, **a): return call("sendMessage", chat_id=owner(), text=text, parse_mode="HTML", **a)
@@ -84,11 +87,16 @@ class Bot:
     def press(b, q):
         act, _, k = q["data"].partition(":"); p = b.by.get(k); mid = q["message"]["message_id"]; note = ""; media = False
         if act == "test":
-            note = {"ok": "✅ Qo'yamiz", "sw": "🔄 Boshqasini ber", "no": "❌ Yo'q"}.get(k, "") + " tugmasi ishlayapti!"
+            media = True
             if k == "sw":
                 p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); n = random.choice([x for x in b.posts if x is not p and not x.get("fixed")]); out = f"s/x/sinov_{n['id']}.jpg"
                 if b.prep: b.prep([(p, n, out)])
-                b.media(mid, out, f"🧪 <b>Sinov: {n.get('title', 'Story')}</b>\n\nMana, boshqasi! Sana ham moslandi.\nBu faqat sinov, jadvalga ta'sir qilmaydi.", b.TESTKB); note, media = "", True
+                b.media(mid, out, *b.testview(False))
+            else:
+                c, kb = b.testview(k == "ok")
+                try: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
+                except RuntimeError as e:
+                    if "not modified" not in str(e): raise
         elif not p:
             note = "Bu eski rasm, o'rniga yangisi bor"
             call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
@@ -97,7 +105,8 @@ class Bot:
                 if act == "sw":
                     media = b.swap(p); note = "Mana, boshqasi!" if media else "Zaxirada boshqa rasm qolmadi"
                 elif act == "did": b.s["did"][k] = True
-                else: b.s["ok"][k] = act == "ok"
+                elif act == "ok": b.s["ok"][k] = True
+                else: b.s["ok"].pop(k, None)       # o'chirish: yana tanlanmagan holatga qaytadi
             main = b.s["sent"].get(k, mid); b.redraw(p, main, media)
             if mid != main: call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
         try: call("answerCallbackQuery", callback_query_id=q["id"], text=note)
@@ -110,13 +119,13 @@ class Bot:
             if not now().date() <= t.date() < now().date() + dt.timedelta(days=7): continue
             if t.date() != d0: d0 = t.date(); a.append(f"\n<b>{day(t)}</b>")
             a.append(f"{b.icon(p['id'])} {t:%H:%M}  {b.src(p).get('title', 'Story')}")
-        return "📅 <b>7 kunlik reja</b>\n" + "\n".join(a or ["\nReja bo'sh."]) + "\n\n🎉 qo'yildi  ✅ tanlandi  ❌ bekor  ▫️ kutmoqda\n\n" + b.stat()
+        return "📅 <b>7 kunlik reja</b>\n" + "\n".join(a or ["\nReja bo'sh."]) + "\n\n🎉 chiqdi  ✅ qo'yiladi  ▫️ qo'yilmagan\n\n" + b.stat()
     def stat(b):
         left = [p for p in b.posts if when(p) > now()]; n = len([p for p in b.posts if b.done.get(p["id"], {}).get("state") == "joylandi" or p["id"] in b.s["did"]])
         return (f"Qo'yilgan: {n} ta, oldinda: {len(left)} ta" + (f" ({when(left[-1]).day}-{MON[when(left[-1]).month-1]}gacha)\n" if left else "\n")
                 + ("Instagram ulangan: story o'zi chiqadi" if auto() else "Instagram ulanmagan: story'ni o'zingiz qo'yasiz"))
     def help(b):
-        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: rasm yoqdi\n🔄 <b>Boshqasini ber</b>: o'rniga boshqa rasm\n❌ <b>Yo'q</b>: bu safar story qo'yilmaydi\n"
+        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: vaqti kelganda chiqadi\n🔄 <b>Almashtirish</b>: o'rniga boshqa rasm\n🗑 <b>O'chirish</b>: qo'yilgan story'ni olib tashlaydi\n\nHech narsa bosmasangiz, story chiqmaydi.\n"
                 + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin. Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ishlamayman (23:00–08:00).")
     def read(b, wait=0):
         """Yangi xabar va bosishlarni o'qiydi; nechta bo'lganini qaytaradi."""
@@ -141,7 +150,7 @@ class Bot:
         call("setMyCommands", commands=[dict(command="reja", description="7 kunlik reja"), dict(command="yordam", description="Tugmalar nima qiladi")])
         call("setMyShortDescription", short_description="T-MART uchun har kuni 2 ta tayyor story")
         call("setMyDescription", description="🍜 T-MART story yordamchisi\n\nHar kuni 2 ta tayyor story yuboraman. Siz tanlaysiz: qo'yamiz, boshqasi yoki yo'q.")
-        b.say("✨ <b>Bot yangilandi</b>\n\n🗓 Har rasmda sanasi yozilgan\n🔄 Yoqmasa, bir bosishda almashtirasiz\n⏰ Vaqti kelganda eslataman\n📅 Reja pastdagi menyuda", reply_markup=MENU)
+        b.say("✨ <b>Bot yangilandi</b>\n\nQo'yilmagan rasmda: ✅ Qo'yamiz va 🔄 Almashtirish\nQo'yilganida: faqat 🗑 O'chirish", reply_markup=MENU)
         b.s["ver"] = VER
         for k, mid in b.s["sent"].items():
             if k in b.by and now() < when(b.by[k]) + poster.LATE:
@@ -164,11 +173,16 @@ class Bot:
                 elif ok is True and not auto() and s["rem"].get(k) != "now" and now() >= t:
                     b.say(f"📲 Vaqti keldi! «{name}» ni Instagram story'ga qo'ying.", **r, reply_markup={"inline_keyboard": [[{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}], [{"text": "📲 Qo'ydim", "callback_data": "did:" + k}]]}); s["rem"][k] = "now"
             except Exception as e: poster.log(f"XATO: {e}")
-    TESTKB = {"inline_keyboard": [[{"text": "✅ Qo'yamiz", "callback_data": "test:ok"}], [{"text": "🔄 Boshqasini ber", "callback_data": "test:sw"}, {"text": "❌ Yo'q", "callback_data": "test:no"}]]}
+    def testview(b, on):
+        B = lambda t, d: {"text": t, "callback_data": "test:" + d}
+        return "🧪 <b>Sinov xabari</b>\n\n" + ("✅ Qo'yiladi." if on else "Hali qo'yilmagan.") + "\n\nBu faqat sinov, Instagramga chiqmaydi.", {"inline_keyboard": [[B("🗑 O'chirish", "no")] if on else [B("✅ Qo'yamiz", "ok"), B("🔄 Almashtirish", "sw")]]}
     def test(b):
-        """Sinov: jadvalga tegmaydigan rasm va tugmalar."""
-        p = next((p for p in b.posts if when(p) > now()), b.posts[-1])
-        r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption="🧪 <b>Sinov xabari</b>\n\nTugmalardan birini bosing, darrov javob beraman.\nBu faqat sinov, jadvalga ta'sir qilmaydi.", parse_mode="HTML", reply_markup=b.TESTKB)
+        """Sinov: jadvalga tegmaydigan rasm va tugmalar; chiqqan sinov story'si bo'lsa, uni o'chirish havolasi."""
+        for k, v in b.done.items():
+            if k.startswith("sinov-") and v.get("link") and time.time() - v["t"] < 86400:
+                b.say("🎉 <b>Sinov story'si</b> Instagramda turibdi." + DEL, reply_markup={"inline_keyboard": [[{"text": "🗑 O'chirish", "url": v["link"]}]]})
+        p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); c, kb = b.testview(False)
+        r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption=c, parse_mode="HTML", reply_markup=kb)
         poster.log(f"Sinov yuborildi: {r['message_id']}")
     def step(b):
         n = b.read()

@@ -5,7 +5,7 @@ API = os.environ.get("TMART_BUF_API", "https://api.buffer.com")
 WAIT = float(os.environ.get("TMART_WAIT", "5"))
 class Rejected(Exception): pass          # Buffer aniq rad etdi: post yaratilmagan
 CREATE = """mutation($i:CreatePostInput!){createPost(input:$i){__typename ... on PostActionSuccess{post{id status error{message}}} ... on MutationError{message}}}"""
-STATUS = """query($i:PostInput!){post(input:$i){id status schedulingType dueAt notificationStatus error{message}}}"""
+STATUS = """query($i:PostInput!){post(input:$i){id status schedulingType dueAt notificationStatus externalLink error{message}}}"""
 def on(): return bool(os.environ.get("BUFFER_KEY", "").strip())
 def gql(q, **v):
     h = {"Content-Type": "application/json", "User-Agent": "tmart-story", "Authorization": "Bearer " + os.environ.get("BUFFER_KEY", "").strip()}
@@ -31,7 +31,7 @@ def check(st, k, save, tries=1):
     """Yuborilgan story chiqqanini tekshiradi."""
     for i in range(tries):
         p = gql(STATUS, i={"id": st[k]["post"]})["post"]
-        if p["status"] == "sent": st[k]["state"] = "joylandi"; save(); poster.log(f"JOYLANDI: {k}"); return
+        if p["status"] == "sent": st[k].update(state="joylandi", link=p.get("externalLink") or ""); save(); poster.log(f"JOYLANDI: {k}"); return
         if p["status"] == "error": st[k].update(state="xato", why=((p.get("error") or {}).get("message") or "")[:300]); save(); poster.log(f"XATO: {k}: {st[k]['why']}"); return
         if i < tries - 1: time.sleep(WAIT)
         else: poster.log(f"KUTILMOQDA: {k}: {p['status']} usul={p.get('schedulingType')} vaqti={p.get('dueAt')} eslatma={p.get('notificationStatus')}")
@@ -46,7 +46,7 @@ def publish(key, url, st, save):
 def main(posts, st, save, url, when, now):
     """posts: tasdiq hisobga olingan ro'yxat. Xatolar ro'yxatini qaytaradi."""
     bad = []
-    for k in [k for k, v in st.items() if v.get("state") == "yuborildi"]:
+    for k in [k for k, v in st.items() if v.get("state") == "yuborildi" or v.get("state") == "joylandi" and v.get("post") and not v.get("link") and time.time() - v["t"] < 86400]:
         try: check(st, k, save)
         except Exception as e: poster.log(f"XATO: {k}: {e}")
     for p in posts:
@@ -55,13 +55,6 @@ def main(posts, st, save, url, when, now):
         except Exception as e: poster.log(f"XATO: {p['id']}: {e}"); bad.append((p["id"], str(e)))
     return bad
 def probe():
-    """Hech narsa joylamay va o'chirmay: imkoniyatlarni logga yozadi."""
-    q = "query($n:String!){__type(name:$n){description enumValues{name description} fields{name description} inputFields{name description} possibleTypes{name}}}"
-    for n in ("PostAction", "DeletePostInput", "DeletePostPayload", "PostNotDeletableError"): print("TUR", n, json.dumps(gql(q, n=n)["__type"], ensure_ascii=False))
-    print("DEL", [f["description"] for f in gql(q, n="Mutation")["__type"]["fields"] if f["name"] == "deletePost"], [f["description"] for f in gql(q, n="Post")["__type"]["fields"] if f["name"] in ("externalLink", "allowedActions")])
-    st = json.load(open("state.json"))["ig"]
-    for k, v in st.items():
-        if v.get("post"):
-            p = gql("query($i:PostInput!){post(input:$i){status allowedActions externalLink sentAt}}", i={"id": v["post"]})["post"]; l = p.pop("externalLink") or ""; print("POST", k, p, "havola:", l.split("/")[3:4] == ["stories"], l.count("/"), bool(l))
-    print("KANAL", channel()["type"])
+    """Hech narsa joylamay ulanishni tekshiradi."""
+    print("KANAL", channel()["type"], "ulangan")
 if __name__ == "__main__": probe()
