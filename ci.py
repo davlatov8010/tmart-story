@@ -37,6 +37,14 @@ elif env("IG_TOKEN"):
         rc = poster.main(pull=False) or rc
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     new = poster.load("state.json"); full["ig"].clear(); full["ig"].update(new); keep()
+if env("LIVE") and env("BUFFER_KEY"):          # qo'lda ishga tushirilgan bitta haqiqiy sinov
+    k = "sinov-" + env("GITHUB_RUN_ID"); p = bot.by.get(env("LIVE"))
+    try:
+        if k in full["ig"] or not p: raise RuntimeError("sinov allaqachon bo'lgan yoki rasm topilmadi")
+        buf.publish(k, url(bot.img(p)), full["ig"], keep); m = {"joylandi": "🎉 Sinov story'si Instagramga chiqdi! Ko'rib, o'chirib tashlashingiz mumkin.", "xato": "⚠️ Sinov chiqmadi: "}.get(full["ig"][k]["state"], "⏳ Sinov yuborildi, Instagramni tekshiring.") + full["ig"][k].get("why", "").replace("<", "")
+    except Exception as e: poster.log(f"XATO: {e}"); m = "⚠️ Sinov chiqmadi. Sababini tekshiryapman."; rc = 1
+    poster.log("SINOV: " + m)
+    if env("TG_TOKEN") and tg.owner(): bot.say(m)
 if env("TG_TOKEN") and tg.owner():
     try:
         for k, v in full["ig"].items():

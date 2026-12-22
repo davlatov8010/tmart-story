@@ -8,6 +8,10 @@ on:
         description: Sinov xabari yuborish
         type: boolean
         default: false
+      live:
+        description: Haqiqiy sinov, story ID
+        type: string
+        default: ''
       check:
         description: Buffer API tekshiruvi
         type: boolean
@@ -39,6 +43,7 @@ jobs:
       - run: python3 ci.py
         env:
           TEST: ${{ inputs.test }}
+          LIVE: ${{ inputs.live }}
           BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
