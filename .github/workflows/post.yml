@@ -1,0 +1,28 @@
+name: Instagramga joylash
+on:
+  schedule:            # UTC: Toshkentda 08:03-22:53, har 10 daqiqada
+    - cron: '3-59/10 3-17 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: post
+  cancel-in-progress: false
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 ci.py
+        env:
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+      - if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git add state.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=tmart-bot -c user.email=tmart-bot@users.noreply.github.com commit -qm "Holat"
+          git pull -q --rebase && git push -q

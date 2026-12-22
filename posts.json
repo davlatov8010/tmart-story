@@ -1,0 +1,44 @@
+[
+ {
+  "id": "2026-12-23a",
+  "time": "2026-12-23 10:00",
+  "image": "img/2026-12-23a.jpg",
+  "type": "story",
+  "ok": false
+ },
+ {
+  "id": "2026-12-23b",
+  "time": "2026-12-23 18:00",
+  "image": "img/2026-12-23b.jpg",
+  "type": "story",
+  "ok": false
+ },
+ {
+  "id": "2026-12-24a",
+  "time": "2026-12-24 10:00",
+  "image": "img/2026-12-24a.jpg",
+  "type": "story",
+  "ok": false
+ },
+ {
+  "id": "2026-12-24b",
+  "time": "2026-12-24 18:00",
+  "image": "img/2026-12-24b.jpg",
+  "type": "story",
+  "ok": false
+ },
+ {
+  "id": "2026-12-25a",
+  "time": "2026-12-25 10:00",
+  "image": "img/2026-12-25a.jpg",
+  "type": "story",
+  "ok": false
+ },
+ {
+  "id": "2026-12-25b",
+  "time": "2026-12-25 18:00",
+  "image": "img/2026-12-25b.jpg",
+  "type": "story",
+  "ok": false
+ }
+]
