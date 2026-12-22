@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 3
     steps:
       - uses: actions/checkout@v4
-      - run: python3 buf.py schema Query Mutation Account Organization ChannelsInput Channel CreatePostInput AssetsInput AssetInput ImageAssetInput PostInputMetaData InstagramPostMetadataInput PostType PostTypeInstagram ShareMode SchedulingType PostActionPayload PostActionSuccess MutationError Post PostInput PostStatus PostPublishingError
+      - run: python3 buf.py
         env:
           BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
   post:
@@ -39,6 +39,7 @@ jobs:
       - run: python3 ci.py
         env:
           TEST: ${{ inputs.test }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}

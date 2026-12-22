@@ -6,6 +6,7 @@ API = os.environ.get("TMART_TG_API", "https://api.telegram.org")
 AHEAD = dt.timedelta(hours=16)      # rasm chiqishidan shuncha oldin yuboriladi
 SOON = dt.timedelta(hours=1)        # tanlanmagan rasmni shuncha oldin eslatadi
 LISTEN = float(os.environ.get("TMART_LISTEN", "120"))   # tugma bosilgach yana shuncha soniya kutib turadi
+KEYEND = dt.date(2027, 1, 22)       # Buffer kaliti muddati; yangilansa, shuni ham o'zgartiring
 VER = 3                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
 PLAN, HELP = "📅 Reja", "❓ Yordam"
 MENU = {"keyboard": [[{"text": PLAN}, {"text": HELP}]], "resize_keyboard": True, "is_persistent": True}
@@ -20,7 +21,7 @@ def call(method, **a):
         raise RuntimeError(f"Telegram {method}: HTTP {e.code} {m}") from None
     except urllib.error.URLError: raise RuntimeError(f"Telegram {method}: ulanib bo'lmadi") from None
 def owner(): return os.environ.get("TG_CHAT_ID", "").strip()
-def auto(): return bool(os.environ.get("IG_TOKEN", "").strip())      # Instagram ulanganmi
+def auto(): return any(os.environ.get(n, "").strip() for n in ("BUFFER_KEY", "IG_TOKEN"))      # Instagram ulanganmi
 def now(): return dt.datetime.now(poster.TZ)
 def when(p): return dt.datetime.strptime(p["time"], "%Y-%m-%d %H:%M").replace(tzinfo=poster.TZ)
 def day(d):
@@ -38,12 +39,14 @@ class Bot:
     def final(b):
         """Instagramga beriladigan ro'yxat: almashtirish va tasdiqlar hisobga olingan."""
         return [{**p, "image": b.img(p), "ok": p["id"] not in b.s["did"] and b.s["ok"].get(p["id"], p.get("ok") is True)} for p in b.posts]
-    def icon(b, k): return "🎉" if k in b.done or k in b.s["did"] else {True: "✅", False: "❌"}.get(b.s["ok"].get(k), "▫️")
+    def icon(b, k):
+        if k in b.done: return {"joylandi": "🎉", "xato": "⚠️"}.get(b.done[k].get("state"), "⏳")
+        return "🎉" if k in b.s["did"] else {True: "✅", False: "❌"}.get(b.s["ok"].get(k), "▫️")
     def view(b, p):
         k, t, ok = p["id"], when(p), b.s["ok"].get(p["id"]); hm = f"{t:%H:%M}"; past = now() >= t + poster.LATE
         yes, no, sw = ("✅ Qo'yamiz", "ok:" + k), ("❌ Yo'q", "no:" + k), ("🔄 Boshqasini ber", "sw:" + k)
         swap = [] if b.src(p).get("fixed") else [sw]; full = False
-        if k in b.done: st, rows = "🎉 Instagramga chiqdi.", []
+        if k in b.done: st, rows = {"joylandi": "🎉 Instagramga chiqdi.", "xato": "⚠️ Instagramga chiqmadi. O'zingiz qo'yib yuboring."}.get(b.done[k].get("state"), "⏳ Instagramga yuborildi, natijasini kutyapman."), []
         elif k in b.s["did"]: st, rows = "🎉 Qo'yilgan. Barakalla!", []
         elif past: st, rows = "⏰ Vaqti o'tib ketdi.", []
         elif ok is True and auto(): st, rows = f"✅ Tasdiqlandi. {hm} da o'zi chiqadi.", [[("❌ Bekor qilish", "no:" + k)]]
@@ -109,7 +112,7 @@ class Bot:
             a.append(f"{b.icon(p['id'])} {t:%H:%M}  {b.src(p).get('title', 'Story')}")
         return "📅 <b>7 kunlik reja</b>\n" + "\n".join(a or ["\nReja bo'sh."]) + "\n\n🎉 qo'yildi  ✅ tanlandi  ❌ bekor  ▫️ kutmoqda\n\n" + b.stat()
     def stat(b):
-        left = [p for p in b.posts if when(p) > now()]; n = len([p for p in b.posts if p["id"] in b.done or p["id"] in b.s["did"]])
+        left = [p for p in b.posts if when(p) > now()]; n = len([p for p in b.posts if b.done.get(p["id"], {}).get("state") == "joylandi" or p["id"] in b.s["did"]])
         return (f"Qo'yilgan: {n} ta, oldinda: {len(left)} ta" + (f" ({when(left[-1]).day}-{MON[when(left[-1]).month-1]}gacha)\n" if left else "\n")
                 + ("Instagram ulangan: story o'zi chiqadi" if auto() else "Instagram ulanmagan: story'ni o'zingiz qo'yasiz"))
     def help(b):
@@ -170,6 +173,8 @@ class Bot:
     def step(b):
         n = b.read()
         if owner():
+            if os.environ.get("BUFFER_KEY", "").strip() and now().date() >= KEYEND - dt.timedelta(days=4) and b.s.get("keywarn") != str(KEYEND):
+                b.say(f"🔑 Buffer kaliti {KEYEND.day}-{MON[KEYEND.month-1]}da tugaydi. Yangi kalit olib, GitHub'dagi BUFFER_KEY ni almashtiring, bo'lmasa story'lar chiqmay qoladi."); b.s["keywarn"] = str(KEYEND)
             if b.s.get("ver") != VER: b.upgrade()
             b.send()
         return n

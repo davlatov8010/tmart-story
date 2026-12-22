@@ -1,7 +1,7 @@
 """GitHub Actions uchun: Telegram tasdig'ini o'qiydi va tasdiqlangan postni Instagramga joylaydi."""
 import json, os, subprocess, sys, tempfile, time, urllib.parse
 here = os.path.dirname(os.path.abspath(__file__)); h = tempfile.mkdtemp(); os.environ["TMART_HOME"] = h
-import poster, sana, tg
+import buf, poster, sana, tg
 poster.HOME = h; S = here + "/state.json"
 env = lambda n: os.environ.get(n, "").strip()
 full = json.load(open(S, encoding="utf-8")) if os.path.exists(S) else {}
@@ -24,23 +24,30 @@ if env("TG_TOKEN"):
         if env("TEST") == "true" and tg.owner(): bot.test(); active = 1; tg.LISTEN = max(tg.LISTEN, 300) if tg.LISTEN else 0
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     keep()
-if env("IG_TOKEN"):
+old = {k: v.get("state") for k, v in full["ig"].items()}; bad = []
+if env("BUFFER_KEY"):
+    bad = buf.main(bot.final(), full["ig"], keep, url, tg.when, tg.now()); rc = rc or int(bool(bad))
+elif env("IG_TOKEN"):
     os.mkdir(h + "/content")
     with open(h + "/content/posts.json", "w", encoding="utf-8") as f: json.dump(bot.final(), f)
-    poster.save("state.json", full["ig"]); before = set(full["ig"]); err = ""
+    poster.save("state.json", full["ig"])
     try:
         me = poster.call("GET", "me", fields="user_id,username", access_token=env("IG_TOKEN"))
         poster.save("config.json", dict(repo=env("GITHUB_REPOSITORY"), branch=env("GITHUB_REF_NAME"), token=env("IG_TOKEN"), token_time=time.time(), user_id=str(me["user_id"])))
         rc = poster.main(pull=False) or rc
-    except Exception as e: err = str(e); poster.log(f"XATO: {e}"); rc = 1
+    except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     new = poster.load("state.json"); full["ig"].clear(); full["ig"].update(new); keep()
-    if env("TG_TOKEN"):
-        try:
-            for k in set(full["ig"]) - before:
-                p = bot.by[k]; name = bot.src(p).get("title", k)
-                bot.say(f"🎉 «{name}» Instagramga chiqdi!" if full["ig"][k]["state"] == "joylandi" else f"⚠️ «{name}»: Instagramdan javob kelmadi. Sahifangizni tekshirib ko'ring.")
-                if k in full["tg"]["sent"]: bot.redraw(p, full["tg"]["sent"][k])
-        except Exception as e: poster.log(f"XATO: {e}")
+if env("TG_TOKEN") and tg.owner():
+    try:
+        for k, v in full["ig"].items():
+            if v.get("state") == old.get(k) or k not in bot.by: continue
+            p = bot.by[k]; name = bot.src(p).get("title", k)
+            bot.say({"joylandi": f"🎉 «{name}» Instagramga chiqdi!", "xato": f"⚠️ «{name}» Instagramga chiqmadi. O'zingiz qo'yib yuboring, sababini Claude'ga ayting."}.get(v["state"], f"⏳ «{name}» yuborildi, natijasini kutyapman. Instagramni ham tekshirib ko'ring."))
+            if k in full["tg"]["sent"]: bot.redraw(p, full["tg"]["sent"][k])
+        for k, why in bad:
+            if bot.s["rem"].get(k) != "err": bot.s["rem"][k] = "err"; bot.say(f"⚠️ «{bot.src(bot.by[k]).get('title', k)}» hali chiqmadi, yana urinaman. Sababi: {why.replace('<', '')}")
+    except Exception as e: poster.log(f"XATO: {e}")
+    keep()
 if env("TG_TOKEN") and env("TG_CHAT_ID") and active:
     try: bot.listen(keep)
     except Exception as e: poster.log(f"XATO: {e}")
