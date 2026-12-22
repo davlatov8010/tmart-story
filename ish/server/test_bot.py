@@ -1,0 +1,98 @@
+import datetime as dt,http.server,json,os,shutil,subprocess,sys,tempfile,threading
+R="/home/user/tmart-story";ig=[];tgc=[];upd=[];late=[];mid=[100];made=[];BUF={"create":{"__typename":"PostActionSuccess","post":{"id":"p1"}},"status":"sent"}
+class H(http.server.BaseHTTPRequestHandler):
+    def log_message(s,*a):pass
+    def out(s,o,c=200): s.send_response(c);s.end_headers();s.wfile.write(json.dumps(o).encode())
+    def do_GET(s): s.out({"user_id":"5"} if s.path.startswith("/me") else {"status_code":"FINISHED"})
+    def do_POST(s):
+        b=s.rfile.read(int(s.headers["Content-Length"]))
+        if s.path=="/gql":
+            a=json.loads(b);q=a["query"]
+            if "createPost" in q: made.append(a["variables"]["i"]);
+            if "createPost" in q and BUF.get("boom"): return s.out({"errors":[{"message":"ichki"}]})
+            if "createPost" in q: return s.out({"data":{"createPost":BUF["create"]}})
+            if "organizations" in q: return s.out({"data":{"account":{"organizations":[{"id":"o"}]}}})
+            if "channels" in q: return s.out({"data":{"channels":[{"id":"ch","service":"instagram","type":"business","isDisconnected":False,"isLocked":False},{"id":"x","service":"threads","type":"p","isDisconnected":False,"isLocked":False}]}})
+            return s.out({"data":{"post":{"id":"p1","status":BUF["status"],"externalLink":BUF.get("link","https://ig/s/1") if BUF["status"]=="sent" else None,"error":{"message":"E"} if BUF["status"]=="error" else None}}})
+        if "/bot" in s.path:
+            m=s.path.split("/")[-1];a=json.loads(b);tgc.append((m,a))
+            if m=="getUpdates":
+                if a["timeout"] and late: upd.append(late.pop(0))
+                return s.out({"ok":True,"result":[u for u in upd if u["update_id"]>=a["offset"]]})
+            if m=="answerCallbackQuery": return s.out({"description":"query is too old"},400)
+            mid[0]+=1;return s.out({"ok":True,"result":{"message_id":mid[0]}})
+        ig.append((s.path,b.decode()));s.out({"id":"7"})
+sv=http.server.ThreadingHTTPServer(("127.0.0.1",0),H);threading.Thread(target=sv.serve_forever,daemon=True).start();B=f"http://127.0.0.1:{sv.server_port}"
+d=tempfile.mkdtemp()+"/r";os.mkdir(d);[shutil.copy(f"{R}/{f}",d) for f in("ci.py","tg.py","poster.py","sana.py","buf.py","dates.json")];shutil.copytree(R+"/fonts",d+"/fonts");os.mkdir(d+"/img")
+from PIL import Image
+for i in "OAEBCZF": Image.new("RGB",(1080,1920),"#444").save(f"{d}/img/{i}.jpg")
+c=json.load(open(d+"/dates.json"));c["Z"]=c["C"]=c["B"]=c["2026-12-26a"];json.dump(c,open(d+"/dates.json","w"))
+t=lambda m:(dt.datetime.now(dt.timezone(dt.timedelta(hours=5)))+dt.timedelta(minutes=m)).strftime("%Y-%m-%d %H:%M")
+json.dump([dict(id=i,time=t(m),image=f"s/{i}.jpg",base=f"img/{i}.jpg",title="T"+i,type="story",ok=False,**x) for i,m,x in (("O",-300,{}),("A",-2,{}),("E",30,{}),("B",120,{}),("C",5000,{}),("Z",6000,{}),("F",7000,{"fixed":True}))],open(d+"/posts.json","w"))
+g=lambda *a,c=d:subprocess.run(["git","-c","user.name=t","-c","user.email=t@t",*a],cwd=c,check=True,capture_output=True,text=True).stdout
+g("init","-q","-b","main");g("init","-q","--bare",d+".git");g("add",".");g("commit","-qm","x");g("remote","add","origin",d+".git");g("push","-qu","origin","main")
+def run(chat="42",tok="SECRET",listen="0"):
+    ig.clear();tgc.clear();r=subprocess.run([sys.executable,d+"/ci.py"],cwd=d,env={**os.environ,"IG_TOKEN":tok,"TG_TOKEN":"TSECRET","TG_CHAT_ID":chat,"TMART_API":B,"TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":listen,"GITHUB_REPOSITORY":"a/b","GITHUB_REF_NAME":"main"},capture_output=True,text=True)
+    assert r.returncode==0 and "XATO" not in r.stdout and "SECRET" not in r.stdout+r.stderr+open(d+"/state.json").read(),r.stdout+r.stderr
+    return [m for m,_ in tgc]
+st=lambda:json.load(open(d+"/state.json"))["tg"]
+N=[1]
+def U(**k): N[0]+=1;return dict(update_id=N[0],**k)
+def btn(data,who=42,m=9): return U(callback_query={"id":"q","from":{"id":who},"data":data,"message":{"message_id":m}})
+def msg(x,who=42): return U(message={"chat":{"id":who,"type":"private"},"from":{"id":who},"text":x})
+T=lambda m:[a for n,a in tgc if n==m]
+upd.append(msg("/start"));m=run("");assert m==["getUpdates","sendMessage"];print("ok: sozlashda /start raqamni aytadi")
+m=run(tok="");assert m.count("sendPhoto")==3 and m.count("setMyCommands")==1 and "10:00" not in T("sendPhoto")[0]["caption"];assert "<b>TA</b>" in T("sendPhoto")[0]["caption"];print("ok: 3 rasm yangi ko'rinishda, menyu bir marta")
+m=run(tok="");assert "sendPhoto" not in m and "setMyCommands" not in m and "sendMessage" not in m;print("ok: hech narsa takrorlanmaydi")
+upd.append(btn("ok:A",666));upd.append(msg("📅 Reja",666));m=run();assert not ig and "sendMessage" not in m;print("ok: begona odam hech narsa qila olmaydi")
+upd+=[btn("sw:B")];run(tok="");s=st();assert s["swap"]=={"B":"Z","Z":"B"};e=T("editMessageMedia")[0];assert e["media"]["media"].endswith("/s/x/B_Z.jpg") and "s/x/B_Z.jpg" in g("ls-tree","-r","--name-only","main",c=d+".git") and "s/x/Z_B.jpg" in g("ls-files") and "TZ" in e["media"]["caption"];print("ok: boshqasini ber -> Z, sana bog'langan F tegilmaydi")
+upd+=[btn("sw:B")];run(tok="");assert st()["swap"]["B"]=="C";upd+=[btn("sw:B")];run(tok="");assert st()["swap"]["B"]=="C" and any("qolmadi" in a["text"] for a in T("sendMessage"));vals={**{k:k for k in"OAEBCZF"},**st()["swap"]};assert sorted(vals.values())==sorted("OAEBCZF");print("ok: zaxira tugasa aytadi, hech bir rasm yo'qolmaydi/ikkilanmaydi")
+upd+=[btn("ok:A")];run(tok="");assert any("Vaqti keldi" in a["text"] for a in T("sendMessage")) and not ig;upd+=[btn("did:A")];run(tok="");assert st()["did"]=={"A":True};run();assert not ig;print("ok: Instagramsiz eslatadi; 'Qo'ydim' dan keyin ulansa ham ikki marta chiqmaydi")
+j=json.load(open(d+"/state.json"));j["tg"]["did"]={};j["tg"]["swap"]["A"]="Z";json.dump(j,open(d+"/state.json","w"));run();assert len(ig)==2 and "x%2FA_Z.jpg" in ig[0][1] and any("chiqdi" in a["text"] for a in T("sendMessage"));run();assert not ig;print("ok: almashtirilgan rasm Instagramga bir marta chiqadi")
+j=json.load(open(d+"/state.json"));j["tg"]["rem"]={};json.dump(j,open(d+"/state.json","w"));run(tok="");assert sum("hali tanlamadingiz" in a["text"] for a in T("sendMessage"))==1;run(tok="");assert not T("sendMessage");print("ok: 1 soat qolganda bir marta eslatadi")
+upd+=[btn("ok:eski-v2")];run(tok="");assert any("eski rasm" in a["text"] for a in T("sendMessage"));print("ok: eski rasm tugmasi tushuntiriladi")
+upd+=[msg("📅 Reja")];late.append(msg("/start"));late.append(btn("no:B"));run(tok="",listen="3");x=[a["text"] for a in T("sendMessage")];assert "7 kunlik" in x[0] and "ulanmagan" in x[0] and "qanday ishlaydi" in x[1] and "B" not in st()["ok"];print("ok: menyu ishlaydi, keyingi bosishlarga darrov javob");print(x[0]);print(x[1])
+
+os.environ["TEST"]="true";b4=st();run(tok="");os.environ["TEST"]="";x=T("sendPhoto");assert len(x)==1 and "Sinov" in x[0]["caption"];upd+=[btn("test:ok")];run(tok="");x=T("editMessageCaption")[0];assert [b["text"] for r in x["reply_markup"]["inline_keyboard"] for b in r]==["🗑 O'chirish"];assert not T("editMessageMedia");upd+=[btn("test:sw")];run(tok="");assert "sinov_" in T("editMessageMedia")[0]["media"]["media"] and "sinov_" in g("ls-tree","-r","--name-only","main",c=d+".git")
+for _ in range(6): upd+=[btn("test:sw")]
+run(tok="");a=st();assert all(a[k]==b4[k] for k in("ok","did","swap","sent"));print("ok: sinov jadvalga tegmaydi")
+
+os.environ["BUFFER_KEY"]="BSECRET"
+K=lambda a:[b["text"]+("*" if "url" in b else "") for r in a["reply_markup"]["inline_keyboard"] for b in r]
+def setst(ig0,ok,did={}):
+    j=json.load(open(d+"/state.json"));j["ig"]=ig0;j["tg"].update(ok=ok,did=did,swap={},rem={});json.dump(j,open(d+"/state.json","w"));made.clear()
+IG=lambda:json.load(open(d+"/state.json"))["ig"]
+def runb(fail=0):
+    ig.clear();tgc.clear();r=subprocess.run([sys.executable,d+"/ci.py"],cwd=d,env={**os.environ,"IG_TOKEN":"","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"0","GITHUB_REPOSITORY":"a/b","GITHUB_REF_NAME":"main"},capture_output=True,text=True)
+    assert r.returncode==fail and "SECRET" not in r.stdout+r.stderr and "Traceback" not in r.stderr,r.stdout+r.stderr
+setst({},{});runb();assert not made;print("ok: Buffer: tasdiqsiz hech narsa chiqmaydi")
+setst({},{"A":True,"B":True});runb();assert len(made)==1 and made[0]["channelId"]=="ch" and made[0]["metadata"]["instagram"]["type"]=="story" and made[0]["mode"]=="shareNow" and made[0]["assets"][0]["image"]["url"].endswith("/s/A.jpg") and IG()["A"]["state"]=="joylandi" and any("chiqdi" in a["text"] for a in T("sendMessage"));runb();assert len(made)==1;print("ok: Buffer: A bir marta chiqadi, B vaqtini kutadi")
+BUF["status"]="sending";setst({},{"A":True});runb();assert IG()["A"]["state"]=="yuborildi";BUF["status"]="sent";runb();assert len(made)==1 and IG()["A"]["state"]=="joylandi";print("ok: Buffer: kechiksa keyingi safar natijasini oladi, qayta yubormaydi")
+BUF["status"]="error";setst({},{"A":True});runb();assert IG()["A"]["state"]=="xato" and any("chiqmadi" in a["text"] for a in T("sendMessage"));runb();assert len(made)==1;print("ok: Buffer: xato bo'lsa sizga aytadi")
+BUF["create"]={"__typename":"LimitReachedError","message":"limit"};setst({},{"A":True});runb(1);assert "A" not in IG() and sum("yana urinaman" in a["text"] for a in T("sendMessage"))==1;runb(1);assert len(made)==2 and not T("sendMessage");print("ok: Buffer: rad etsa qayta urinadi, xabarni bir marta yozadi")
+
+BUF["create"]={"__typename":"PostActionSuccess","post":{"id":"p1"}};BUF["status"]="sent";setst({},{});os.environ.update(LIVE="true",TEST="true",GITHUB_RUN_ID="77")
+def runl(*u):
+    late[:]=list(u);ig.clear();tgc.clear();r=subprocess.run([sys.executable,d+"/ci.py"],cwd=d,env={**os.environ,"IG_TOKEN":"","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"3","GITHUB_REPOSITORY":"a/b","GITHUB_REF_NAME":"main"},capture_output=True,text=True);assert r.returncode==0 and "XATO" not in r.stdout and "SECRET" not in r.stdout+r.stderr,r.stdout+r.stderr
+import re as _re
+_c=_re.sub(r"max\(tg.LISTEN, 300\)","tg.LISTEN",open(d+"/ci.py").read());open(d+"/ci.py","w").write(_c)
+runl();assert not made
+runl(btn("test:ok",666));assert not made
+runl(btn("test:sw"),btn("test:ok"),btn("test:ok"));assert len(made)==1 and "sinov_" in made[0]["assets"][0]["image"]["url"] and IG()["sinov-77"]["state"]=="joylandi" and any("url" in b for a in T("editMessageCaption") for r in a["reply_markup"]["inline_keyboard"] for b in r)
+os.environ.update(LIVE="",TEST="");runb();assert len(made)==1;print("ok: haqiqiy sinov faqat egasi bosganda, bir marta, tanlangan rasm bilan chiqadi")
+
+j=json.load(open(d+"/state.json"));j["tg"]["sent"]={"A":501,"E":502,"B":503};json.dump(j,open(d+"/state.json","w"))
+setst({},{});N0=len(made);upd+=[btn("ok:B",m=503)];runb();assert K(T("editMessageCaption")[0])==["🗑 O'chirish"];upd+=[btn("no:B",m=503)];runb();assert K(T("editMessageCaption")[0])==["✅ Qo'yamiz","🔄 Almashtirish"] and "B" not in st()["ok"] and not made
+upd+=[btn("ok:A",m=501)];runb();x=[a for a in T("editMessageCaption") if a["message_id"]==501][-1];assert K(x)==["🗑 O'chirish*"] and x["reply_markup"]["inline_keyboard"][0][0]["url"]=="https://ig/s/1" and len(made)==1;print("ok: qo'yilmagan: 2 tugma; qo'yilgan: faqat o'chirish; chiqqan: story havolasi")
+
+setst({},{"A":True})
+c2=d+"-2";g("clone","-q",d+".git",c2);open(c2+"/README","w").write("x");g("add",".",c=c2);g("commit","-qm","boshqa",c=c2);g("push","-q",c=c2)
+runb();r=json.loads(g("show","main:state.json",c=d+".git"));assert r["ig"]["A"]["state"]=="joylandi" and len(made)==1
+setst({},{"A":True});os.rename(d+".git",d+".x");runb(1);assert not made and "A" not in IG();os.rename(d+".x",d+".git");runb();assert len(made)==1;print("ok: holat chiqishdan oldin GitHub'ga yoziladi; yozilmasa story chiqmaydi")
+
+BUF["boom"]=1;setst({},{"A":True});runb(1);m=[a["text"] for a in T("sendMessage")];assert IG()["A"]["state"]=="noaniq" and any("noma'lum" in x for x in m) and not any("yana urinaman" in x for x in m);runb();assert len(made)==1;BUF["boom"]=0;print("ok: javob noaniq bo'lsa to'g'ri aytadi, qayta yubormaydi")
+BUF["link"]=None;setst({},{"A":True});runb();assert IG()["A"]["state"]=="joylandi";BUF["link"]="https://ig/s/2";runb();assert not T("sendMessage") and K(T("editMessageCaption")[-1])==["🗑 O'chirish*"] and len(made)==1;print("ok: havola kechiksa, o'chirish tugmasi keyin paydo bo'ladi")
+setst({},{});os.environ.update(TEST="true",LIVE="");runl(btn("test:sw"),btn("test:ok"));assert K(T("editMessageCaption")[-1])==["🗑 O'chirish"] and not made;os.environ["TEST"]="";print("ok: oddiy sinovda almashtirishdan keyin ham Qo'yamiz ishlaydi")
+import datetime as dt
+P=json.load(open(d+"/posts.json"));j=json.load(open(d+"/state.json"));j["tg"].pop("endwarn",None);json.dump(j,open(d+"/state.json","w"));P2=[dict(p) for p in P];P2[-1]["time"]=(dt.datetime.now(dt.timezone(dt.timedelta(hours=5)))+dt.timedelta(days=3)).strftime("%Y-%m-%d %H:%M");json.dump(P2,open(d+"/posts.json","w"))
+runb();assert sum("tugaydi. Claude" in a["text"] for a in T("sendMessage"))==1;runb();assert not any("tugaydi. Claude" in a["text"] for a in T("sendMessage"));print("ok: story'lar tugashidan oldin bir marta eslatadi")
