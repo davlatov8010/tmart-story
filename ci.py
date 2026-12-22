@@ -36,14 +36,6 @@ elif env("IG_TOKEN"):
         rc = poster.main(pull=False) or rc
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     new = poster.load("state.json"); full["ig"].clear(); full["ig"].update(new); keep()
-if env("LIVE") and env("BUFFER_KEY"):          # qo'lda ishga tushirilgan bitta haqiqiy sinov
-    k = "sinov-" + env("GITHUB_RUN_ID"); p = bot.by.get(env("LIVE"))
-    try:
-        if k in full["ig"] or not p: raise RuntimeError("sinov allaqachon bo'lgan yoki rasm topilmadi")
-        buf.publish(k, url(bot.img(p)), full["ig"], keep); m = {"joylandi": "🎉 Sinov story'si Instagramga chiqdi! Ko'rib, o'chirib tashlashingiz mumkin.", "xato": "⚠️ Sinov chiqmadi: "}.get(full["ig"][k]["state"], "⏳ Sinov yuborildi, Instagramni tekshiring.") + full["ig"][k].get("why", "").replace("<", "")
-    except Exception as e: poster.log(f"XATO: {e}"); m = "⚠️ Sinov chiqmadi. Sababini tekshiryapman."; rc = 1
-    poster.log("SINOV: " + m)
-    if env("TG_TOKEN") and tg.owner(): bot.say(m)
 if env("TG_TOKEN") and tg.owner():
     try:
         for k, v in full["ig"].items():
@@ -56,6 +48,11 @@ if env("TG_TOKEN") and tg.owner():
     except Exception as e: poster.log(f"XATO: {e}")
     keep()
 if env("TG_TOKEN") and env("TG_CHAT_ID") and env("TEST") == "true":
+    def live(path):                 # haqiqiy sinov: jadvalga tegmaydi, bir ishga tushishda bir marta
+        k = "sinov-" + env("GITHUB_RUN_ID")
+        if k in full["ig"]: raise RuntimeError("sinov allaqachon bo'lgan")
+        buf.publish(k, url(path), full["ig"], keep, 60); return full["ig"][k]
+    if env("LIVE") == "true" and env("BUFFER_KEY"): bot.live = live
     try: bot.test(); active = 1; tg.LISTEN = max(tg.LISTEN, 300) if tg.LISTEN else 0
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
 if env("TG_TOKEN") and env("TG_CHAT_ID") and active:

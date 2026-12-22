@@ -35,14 +35,14 @@ def check(st, k, save, tries=1):
         if p["status"] == "error": st[k].update(state="xato", why=((p.get("error") or {}).get("message") or "")[:300]); save(); poster.log(f"XATO: {k}: {st[k]['why']}"); return
         if i < tries - 1: time.sleep(WAIT)
         else: poster.log(f"KUTILMOQDA: {k}: {p['status']} usul={p.get('schedulingType')} vaqti={p.get('dueAt')} eslatma={p.get('notificationStatus')}")
-def publish(key, url, st, save):
+def publish(key, url, st, save, tries=24):
     cid = channel()["id"]
     st[key] = {"state": "noaniq", "t": time.time()}; save()      # oldin yozamiz: javob yo'qolsa ham ikki marta chiqmaydi
     try:
         r = gql(CREATE, i=story(cid, url))["createPost"]
         if "post" not in r: raise Rejected(f"Buffer: {r.get('message', r['__typename'])}"[:300])
     except Rejected: st.pop(key); save(); raise
-    st[key] = {"state": "yuborildi", "post": r["post"]["id"], "t": time.time()}; save(); check(st, key, save, 24)
+    st[key] = {"state": "yuborildi", "post": r["post"]["id"], "t": time.time()}; save(); check(st, key, save, tries)
 def main(posts, st, save, url, when, now):
     """posts: tasdiq hisobga olingan ro'yxat. Xatolar ro'yxatini qaytaradi."""
     bad = []

@@ -9,9 +9,9 @@ on:
         type: boolean
         default: false
       live:
-        description: Haqiqiy sinov, story ID
-        type: string
-        default: ''
+        description: Sinovdagi tugma haqiqiy story chiqarsin (test bilan birga)
+        type: boolean
+        default: false
       check:
         description: Buffer API tekshiruvi
         type: boolean
@@ -36,7 +36,7 @@ jobs:
     if: ${{ !inputs.check }}
     runs-on: ubuntu-latest
     environment: story
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m pip install -q --break-system-packages pillow

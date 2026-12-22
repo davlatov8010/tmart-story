@@ -32,7 +32,7 @@ def day(d):
 class Bot:
     """s: {offset, sent, ok, did, swap, seen, rem, ver}; done: Instagramga chiqqanlar."""
     def __init__(b, posts, s, done, url, prep=None):
-        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}
+        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.path = ""       # live: haqiqiy sinovda story chiqaruvchi funksiya
         for k in ("sent", "ok", "did", "swap", "seen", "rem"): s.setdefault(k, {})
     def src(b, p): return b.by.get(b.s["swap"].get(p["id"]), p)       # almashtirilgan bo'lsa, boshqa rasm
     def img(b, p):
@@ -91,7 +91,16 @@ class Bot:
             if k == "sw":
                 p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); n = random.choice([x for x in b.posts if x is not p and not x.get("fixed")]); out = f"s/x/sinov_{n['id']}.jpg"
                 if b.prep: b.prep([(p, n, out)])
-                b.media(mid, out, *b.testview(False))
+                b.path = out; b.media(mid, out, *b.testview(False))
+            elif k == "ok" and b.live:
+                ed = lambda c, kb=[]: call("editMessageCaption", chat_id=owner(), message_id=mid, caption="🧪 <b>Haqiqiy sinov</b>\n\n" + c, parse_mode="HTML", reply_markup={"inline_keyboard": kb})
+                f, b.live = b.live, None        # bir marta
+                ed("⏳ Instagramga chiqaryapman. 1–5 daqiqa kuting, qayta bosmang.")
+                try: v = f(b.path)
+                except Exception as e: poster.log(f"XATO: {e}"); ed("⚠️ Chiqmadi: " + str(e).replace("<", "")[:300]); return
+                poster.log(f"HAQIQIY SINOV: {v['state']}")
+                ed({"joylandi": "🎉 Instagramga chiqdi." + DEL, "xato": "⚠️ Chiqmadi: " + v.get("why", "").replace("<", "")}.get(v["state"], "⏳ Yuborildi, lekin tasdig'i kechikyapti. Instagramni tekshiring."), [[{"text": "🗑 O'chirish", "url": v["link"]}]] if v.get("link") else [])
+            elif b.path and k == "ok": note = "Sinov tugagan"; media = False
             else:
                 c, kb = b.testview(k == "ok")
                 try: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
@@ -175,13 +184,13 @@ class Bot:
             except Exception as e: poster.log(f"XATO: {e}")
     def testview(b, on):
         B = lambda t, d: {"text": t, "callback_data": "test:" + d}
-        return "🧪 <b>Sinov xabari</b>\n\n" + ("✅ Qo'yiladi." if on else "Hali qo'yilmagan.") + "\n\nBu faqat sinov, Instagramga chiqmaydi.", {"inline_keyboard": [[B("🗑 O'chirish", "no")] if on else [B("✅ Qo'yamiz", "ok"), B("🔄 Almashtirish", "sw")]]}
+        return "🧪 <b>Sinov xabari</b>\n\n" + ("✅ Qo'yiladi." if on else "Hali qo'yilmagan.") + ("\n\n❗️ Bu haqiqiy sinov: ✅ bosilsa, story Instagramga darrov chiqadi." if b.live else "\n\nBu faqat sinov, Instagramga chiqmaydi."), {"inline_keyboard": [[B("🗑 O'chirish", "no")] if on else [B("✅ Qo'yamiz", "ok"), B("🔄 Almashtirish", "sw")]]}
     def test(b):
         """Sinov: jadvalga tegmaydigan rasm va tugmalar; chiqqan sinov story'si bo'lsa, uni o'chirish havolasi."""
         for k, v in b.done.items():
             if k.startswith("sinov-") and v.get("link") and time.time() - v["t"] < 86400:
                 b.say("🎉 <b>Sinov story'si</b> Instagramda turibdi." + DEL, reply_markup={"inline_keyboard": [[{"text": "🗑 O'chirish", "url": v["link"]}]]})
-        p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); c, kb = b.testview(False)
+        p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); c, kb = b.testview(False); b.path = b.img(p) if b.live else ""
         r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption=c, parse_mode="HTML", reply_markup=kb)
         poster.log(f"Sinov yuborildi: {r['message_id']}")
     def step(b):
