@@ -7,7 +7,7 @@ AHEAD = dt.timedelta(hours=16)      # rasm chiqishidan shuncha oldin yuboriladi
 SOON = dt.timedelta(hours=1)        # tanlanmagan rasmni shuncha oldin eslatadi
 LISTEN = float(os.environ.get("TMART_LISTEN", "120"))   # tugma bosilgach yana shuncha soniya kutib turadi
 KEYEND = dt.date(2027, 1, 22)       # Buffer kaliti muddati; yangilansa, shuni ham o'zgartiring
-VER = 4                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
+VER = 5                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
 DEL = "\n\n🗑 bosilsa, story ochiladi. U yerda ⋯ → Delete ni bosing."
 PLAN, HELP = "📅 Reja", "❓ Yordam"
 MENU = {"keyboard": [[{"text": PLAN}, {"text": HELP}]], "resize_keyboard": True, "is_persistent": True}
@@ -160,7 +160,7 @@ class Bot:
         call("setMyCommands", commands=[dict(command="reja", description="7 kunlik reja"), dict(command="yordam", description="Tugmalar nima qiladi")])
         call("setMyShortDescription", short_description="T-MART uchun har kuni 2 ta tayyor story")
         call("setMyDescription", description="🍜 T-MART story yordamchisi\n\nHar kuni 2 ta tayyor story yuboraman. Yoqsa ✅ bosasiz, yoqmasa 🔄 almashtirasiz.")
-        b.say("✨ <b>Bot yangilandi</b>\n\nQo'yilmagan rasmda: ✅ Qo'yamiz va 🔄 Almashtirish\nQo'yilganida: faqat 🗑 O'chirish", reply_markup=MENU)
+        b.say("✨ <b>Bot yangilandi</b>\n\nQo'yilmagan rasmda: ✅ Qo'yamiz va 🔄 Almashtirish\nQo'yilganida: faqat 🗑 O'chirish\n🗓 Sanalar tartibli joyga ko'chirildi", reply_markup=MENU)
         b.s["ver"] = VER
         for k, mid in b.s["sent"].items():
             if k in b.by and now() < when(b.by[k]) + poster.LATE:
