@@ -1,6 +1,7 @@
 #!/bin/bash
 # GitHub Actions ichida: server tirikligini tekshiradi (alive) yoki o'rnatadi (setup). Kerak: ORACLE_IP, ORACLE_KEY.
 D="$(dirname "$0")"; K=$(mktemp); trap 'rm -f "$K"' EXIT; python3 "$D/kalit.py" > "$K"; chmod 600 "$K"
+echo "kalit izi: $(openssl rsa -in "$K" -pubout -outform DER 2>/dev/null | sha256sum | cut -c1-16)"      # ochiq qismining izi, maxfiy emas
 IP=$(echo "$ORACLE_IP" | tr -d ' \r\n'); H="$D/known_hosts"
 [ -n "$IP" ] && [ -n "$ORACLE_KEY" ] || { echo "server ulanmagan"; exit 1; }
 if [ "$1" = setup ] && [ ! -s "$H" ]; then O="StrictHostKeyChecking=accept-new"; H=$(mktemp); else O="StrictHostKeyChecking=yes"; fi
