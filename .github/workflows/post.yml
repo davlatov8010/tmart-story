@@ -40,6 +40,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 -m pip install -q --break-system-packages pillow
+        continue-on-error: true      # faqat almashtirishga kerak, story chiqishini to'xtatmasin
       - run: python3 ci.py
         env:
           TEST: ${{ inputs.test }}

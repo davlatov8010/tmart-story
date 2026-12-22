@@ -32,7 +32,7 @@ def day(d):
 class Bot:
     """s: {offset, sent, ok, did, swap, seen, rem, ver}; done: Instagramga chiqqanlar."""
     def __init__(b, posts, s, done, url, prep=None):
-        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.path = ""       # live: haqiqiy sinovda story chiqaruvchi funksiya
+        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.used = False; b.path = ""       # live: haqiqiy sinovda story chiqaruvchi funksiya
         for k in ("sent", "ok", "did", "swap", "seen", "rem"): s.setdefault(k, {})
     def src(b, p): return b.by.get(b.s["swap"].get(p["id"]), p)       # almashtirilgan bo'lsa, boshqa rasm
     def img(b, p):
@@ -49,6 +49,7 @@ class Bot:
         rows, full, link = [], False, ""; d = b.done.get(k, {})
         if d.get("state") == "joylandi": link = d.get("link", ""); st = "🎉 Instagramga chiqdi." + (DEL if link else "")
         elif d.get("state") == "xato": st = "⚠️ Instagramga chiqmadi. O'zingiz qo'yib yuboring."
+        elif d.get("state") == "noaniq": st = "❓ Chiqqan-chiqmagani noma'lum. Instagramni tekshiring, yo'q bo'lsa o'zingiz qo'yib yuboring."
         elif d: st = "⏳ Instagramga yuborildi, natijasini kutyapman."
         elif k in b.s["did"]: st = "🎉 Qo'yilgan. Barakalla!"
         elif past: st = "⏰ Vaqti o'tib ketdi."
@@ -94,13 +95,13 @@ class Bot:
                 b.path = out; b.media(mid, out, *b.testview(False))
             elif k == "ok" and b.live:
                 ed = lambda c, kb=[]: call("editMessageCaption", chat_id=owner(), message_id=mid, caption="🧪 <b>Haqiqiy sinov</b>\n\n" + c, parse_mode="HTML", reply_markup={"inline_keyboard": kb})
-                f, b.live = b.live, None        # bir marta
+                f, b.live, b.used = b.live, None, True        # bir marta
                 ed("⏳ Instagramga chiqaryapman. 1–5 daqiqa kuting, qayta bosmang.")
                 try: v = f(b.path)
                 except Exception as e: poster.log(f"XATO: {e}"); ed("⚠️ Chiqmadi: " + str(e).replace("<", "")[:300]); return
                 poster.log(f"HAQIQIY SINOV: {v['state']}")
                 ed({"joylandi": "🎉 Instagramga chiqdi." + DEL, "xato": "⚠️ Chiqmadi: " + v.get("why", "").replace("<", "")}.get(v["state"], "⏳ Yuborildi, lekin tasdig'i kechikyapti. Instagramni tekshiring."), [[{"text": "🗑 O'chirish", "url": v["link"]}]] if v.get("link") else [])
-            elif b.path and k == "ok": note = "Sinov tugagan"; media = False
+            elif b.used and k == "ok": note = "Sinov tugagan"; media = False
             else:
                 c, kb = b.testview(k == "ok")
                 try: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
@@ -134,7 +135,7 @@ class Bot:
         return (f"Qo'yilgan: {n} ta, oldinda: {len(left)} ta" + (f" ({when(left[-1]).day}-{MON[when(left[-1]).month-1]}gacha)\n" if left else "\n")
                 + ("Instagram ulangan: story o'zi chiqadi" if auto() else "Instagram ulanmagan: story'ni o'zingiz qo'yasiz"))
     def help(b):
-        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: vaqti kelganda chiqadi\n🔄 <b>Almashtirish</b>: o'rniga boshqa rasm\n🗑 <b>O'chirish</b>: qo'yilgan story'ni olib tashlaydi\n\nHech narsa bosmasangiz, story chiqmaydi.\n"
+        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: vaqti kelganda chiqadi\n🔄 <b>Almashtirish</b>: o'rniga boshqa rasm\n🗑 <b>O'chirish</b>: hali chiqmagan bo'lsa bekor qiladi, chiqqan bo'lsa story'ni ochadi, u yerda o'zingiz o'chirasiz\n\nHech narsa bosmasangiz, story chiqmaydi.\n"
                 + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin. Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ishlamayman (23:00–08:00).")
     def read(b, wait=0):
         """Yangi xabar va bosishlarni o'qiydi; nechta bo'lganini qaytaradi."""
@@ -158,7 +159,7 @@ class Bot:
     def upgrade(b):
         call("setMyCommands", commands=[dict(command="reja", description="7 kunlik reja"), dict(command="yordam", description="Tugmalar nima qiladi")])
         call("setMyShortDescription", short_description="T-MART uchun har kuni 2 ta tayyor story")
-        call("setMyDescription", description="🍜 T-MART story yordamchisi\n\nHar kuni 2 ta tayyor story yuboraman. Siz tanlaysiz: qo'yamiz, boshqasi yoki yo'q.")
+        call("setMyDescription", description="🍜 T-MART story yordamchisi\n\nHar kuni 2 ta tayyor story yuboraman. Yoqsa ✅ bosasiz, yoqmasa 🔄 almashtirasiz.")
         b.say("✨ <b>Bot yangilandi</b>\n\nQo'yilmagan rasmda: ✅ Qo'yamiz va 🔄 Almashtirish\nQo'yilganida: faqat 🗑 O'chirish", reply_markup=MENU)
         b.s["ver"] = VER
         for k, mid in b.s["sent"].items():
@@ -198,6 +199,9 @@ class Bot:
         if owner():
             if os.environ.get("BUFFER_KEY", "").strip() and now().date() >= KEYEND - dt.timedelta(days=4) and b.s.get("keywarn") != str(KEYEND):
                 b.say(f"🔑 Buffer kaliti {KEYEND.day}-{MON[KEYEND.month-1]}da tugaydi. Yangi kalit olib, GitHub'dagi INSTAGRAM kalitini almashtiring, bo'lmasa story'lar chiqmay qoladi."); b.s["keywarn"] = str(KEYEND)
+            end = when(b.posts[-1])
+            if end - dt.timedelta(days=6) <= now() < end and b.s.get("endwarn") != b.posts[-1]["id"]:
+                b.say(f"📦 Tayyor story'lar {end.day}-{MON[end.month-1]}da tugaydi. Claude'ga «keyingi 60 tani qil» deb yozing."); b.s["endwarn"] = b.posts[-1]["id"]
             if b.s.get("ver") != VER: b.upgrade()
             b.send()
         return n

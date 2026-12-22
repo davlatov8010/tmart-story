@@ -35,7 +35,7 @@ if env("TG_TOKEN"):
         active = bot.step()
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     keep()
-old = {k: v.get("state") for k, v in full["ig"].items()}; bad = []
+old = {k: (v.get("state"), v.get("link")) for k, v in full["ig"].items()}; bad = []
 if env("BUFFER_KEY"):
     bad = buf.main(bot.final(), full["ig"], keep_push, url, tg.when, tg.now()); rc = rc or int(bool(bad))
 elif env("IG_TOKEN"):
@@ -51,12 +51,13 @@ elif env("IG_TOKEN"):
 if env("TG_TOKEN") and tg.owner():
     try:
         for k, v in full["ig"].items():
-            if v.get("state") == old.get(k) or k not in bot.by: continue
+            was = old.get(k, (None, None))
+            if (v.get("state"), v.get("link")) == was or k not in bot.by: continue
             p = bot.by[k]; name = bot.src(p).get("title", k)
-            bot.say({"joylandi": f"🎉 «{name}» Instagramga chiqdi!", "xato": f"⚠️ «{name}» Instagramga chiqmadi. O'zingiz qo'yib yuboring, sababini Claude'ga ayting."}.get(v["state"], f"⏳ «{name}» yuborildi, natijasini kutyapman. Instagramni ham tekshirib ko'ring."))
+            if v.get("state") != was[0]: bot.say({"joylandi": f"🎉 «{name}» Instagramga chiqdi!", "noaniq": f"❓ «{name}» chiqqan-chiqmagani noma'lum. Instagramni tekshiring, yo'q bo'lsa o'zingiz qo'yib yuboring.", "xato": f"⚠️ «{name}» Instagramga chiqmadi. O'zingiz qo'yib yuboring, sababini Claude'ga ayting."}.get(v["state"], f"⏳ «{name}» yuborildi, natijasini kutyapman. Instagramni ham tekshirib ko'ring."))
             if k in full["tg"]["sent"]: bot.redraw(p, full["tg"]["sent"][k])
         for k, why in bad:
-            if bot.s["rem"].get(k) != "err": bot.s["rem"][k] = "err"; bot.say(f"⚠️ «{bot.src(bot.by[k]).get('title', k)}» hali chiqmadi, yana urinaman. Sababi: {why.replace('<', '')}")
+            if k not in full["ig"] and bot.s["rem"].get(k) != "err": bot.s["rem"][k] = "err"; bot.say(f"⚠️ «{bot.src(bot.by[k]).get('title', k)}» hali chiqmadi, yana urinaman. Sababi: {why.replace('<', '')}")
     except Exception as e: poster.log(f"XATO: {e}")
     keep()
 if env("TG_TOKEN") and env("TG_CHAT_ID") and env("TEST") == "true":
