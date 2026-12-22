@@ -8,13 +8,28 @@ on:
         description: Sinov xabari yuborish
         type: boolean
         default: false
+      check:
+        description: Buffer API tekshiruvi
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
   group: post
   cancel-in-progress: false
 jobs:
+  tekshir:
+    if: inputs.check
+    runs-on: ubuntu-latest
+    environment: story
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 buf.py schema Query Mutation Account Organization ChannelsInput Channel CreatePostInput AssetsInput AssetInput ImageAssetInput PostInputMetaData InstagramPostMetadataInput PostType PostTypeInstagram ShareMode SchedulingType PostActionPayload PostActionSuccess MutationError Post PostInput PostStatus PostPublishingError
+        env:
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
   post:
+    if: ${{ !inputs.check }}
     runs-on: ubuntu-latest
     environment: story
     timeout-minutes: 10
