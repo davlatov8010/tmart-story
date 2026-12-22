@@ -1,12 +1,15 @@
 """Telegram bot: rasmni egasiga yuboradi, tugmalar va menyuga javob beradi."""
-import datetime as dt, json, os, random, time, urllib.error, urllib.request
+import datetime as dt, hashlib, json, os, random, time, urllib.error, urllib.request
 import poster
 from sana import DAYS, MON
 API = os.environ.get("TMART_TG_API", "https://api.telegram.org")
 AHEAD = dt.timedelta(hours=16)      # rasm chiqishidan shuncha oldin yuboriladi
 SOON = dt.timedelta(hours=1)        # tanlanmagan rasmni shuncha oldin eslatadi
 LISTEN = float(os.environ.get("TMART_LISTEN", "120"))   # tugma bosilgach yana shuncha soniya kutib turadi
-KEYEND = dt.date(2027, 1, 22)       # Buffer kaliti muddati; yangilansa, shuni ham o'zgartiring
+KEYEND = dt.date(2027, 1, 22)       # birinchi Buffer kaliti muddati; keyingilarini egasi botda tanlaydi
+KEYHOW = ("\n\n1. publish.buffer.com/settings/api ni oching, <b>New Key</b> bosing, eng uzun muddatni tanlang, kalitni nusxalang\n"
+          "2. github.com/davlatov8010/tmart-story/settings/environments ni oching, <b>story</b> ga kiring\n"
+          "3. <b>INSTAGRAM</b> yonidagi qalamchani bosing, yangi kalitni qo'ying, saqlang\n\nKalitni bu yerga yozmang. Almashtirsangiz, o'zim sezaman va sizga aytaman.")
 VER = 5                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
 DEL = "\n\n🗑 bosilsa, story ochiladi. U yerda ⋯ → Delete ni bosing."
 PLAN, HELP = "📅 Reja", "❓ Yordam"
@@ -32,7 +35,7 @@ def day(d):
 class Bot:
     """s: {offset, sent, ok, did, swap, seen, rem, ver}; done: Instagramga chiqqanlar."""
     def __init__(b, posts, s, done, url, prep=None):
-        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.used = False; b.path = ""       # live: haqiqiy sinovda story chiqaruvchi funksiya
+        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}; b.live = None; b.used = False; b.probe = None; b.path = ""       # live: haqiqiy sinovda story chiqaruvchi funksiya
         for k in ("sent", "ok", "did", "swap", "seen", "rem"): s.setdefault(k, {})
     def src(b, p): return b.by.get(b.s["swap"].get(p["id"]), p)       # almashtirilgan bo'lsa, boshqa rasm
     def img(b, p):
@@ -107,6 +110,10 @@ class Bot:
                 try: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
                 except RuntimeError as e:
                     if "not modified" not in str(e): raise
+        elif act == "key":
+            if b.s.get("key", {}).get("start") and k.isdigit():
+                end = dt.date.fromisoformat(b.s["key"]["start"]) + dt.timedelta(days=int(k)); b.s["key"]["end"] = str(end)
+                call("editMessageText", chat_id=owner(), message_id=mid, text=f"🔑 Yangi kalit ishlayapti. {end.day}-{MON[end.month-1]} {end.year}-yilda tugaydi, 5 kun oldin eslataman.")
         elif not p:
             note = "Bu eski rasm, o'rniga yangisi bor"
             call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
@@ -194,11 +201,36 @@ class Bot:
         p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); c, kb = b.testview(False); b.path = b.img(p) if b.live else ""
         r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption=c, parse_mode="HTML", reply_markup=kb)
         poster.log(f"Sinov yuborildi: {r['message_id']}")
+    def keycare(b):
+        """Buffer kaliti: almashganini sezadi, muddatini eslatadi, kuniga bir marta ishlashini tekshiradi."""
+        key = os.environ.get("BUFFER_KEY", "").strip(); s = b.s; today = now().date()
+        if not key: return
+        fp = hashlib.sha256(key.encode()).hexdigest()[:8]; k = s.get("key"); new = k and k["fp"] != fp
+        if not k: k = s["key"] = {"fp": fp, "end": str(KEYEND)}
+        if new or k.get("day") != str(today):
+            try: b.probe and b.probe(); bad = ""
+            except Exception as e:
+                if type(e).__name__ != "Rejected": raise        # vaqtinchalik uzilish: keyingi safar qayta tekshiriladi
+                bad = str(e).replace("<", "")
+            if new and not bad:
+                b.say("🔑 <b>Yangi kalit ishlayapti!</b>\n\nMuddatini necha kun qilib tanladingiz? Shunga qarab eslataman.", reply_markup={"inline_keyboard": [[{"text": n, "callback_data": f"key:{d}"} for n, d in (("30 kun", 30), ("60 kun", 60), ("90 kun", 90), ("1 yil", 365))]]})
+                k = s["key"] = {"fp": fp, "start": str(today), "end": str(today + dt.timedelta(days=30))}
+            elif bad and (k.get("day") != str(today) or k.get("bad") != fp): k["bad"] = fp; b.say("⚠️ <b>Instagram ulanishi ishlamayapti</b>, story'lar o'zi chiqmaydi.\nSababi: " + bad + "\n\nBuffer saytida Instagram ulanganini tekshiring. U joyida bo'lsa, kalitni almashtiring:" + KEYHOW)
+            k["day"] = str(today)
+        end = dt.date.fromisoformat(k["end"])
+        if end - dt.timedelta(days=5) <= today <= end and k.get("warn") != str(today):
+            b.say(f"🔑 <b>Kalitni almashtirish vaqti keldi</b>\nU {end.day}-{MON[end.month-1]}da tugaydi, keyin story'lar chiqmay qoladi." + KEYHOW); k["warn"] = str(today)
+    def news(b):
+        """Yangi story'lar qo'shilsa, egasiga aytadi."""
+        n, last = len(b.posts), when(b.posts[-1]); old = b.s.get("total")
+        if old is not None and n > old: b.say(f"📦 <b>{n - old} ta yangi story qo'shildi</b>\nEndi {last.day}-{MON[last.month-1]}gacha yetadi. Har kuni odatdagidek yuboraman.")
+        b.s["total"] = n
     def step(b):
         n = b.read()
         if owner():
-            if os.environ.get("BUFFER_KEY", "").strip() and now().date() >= KEYEND - dt.timedelta(days=4) and b.s.get("keywarn") != str(KEYEND):
-                b.say(f"🔑 Buffer kaliti {KEYEND.day}-{MON[KEYEND.month-1]}da tugaydi. Yangi kalit olib, GitHub'dagi INSTAGRAM kalitini almashtiring, bo'lmasa story'lar chiqmay qoladi."); b.s["keywarn"] = str(KEYEND)
+            for f in (b.keycare, b.news):
+                try: f()
+                except Exception as e: poster.log(f"XATO: {e}")
             end = when(b.posts[-1])
             if end - dt.timedelta(days=6) <= now() < end and b.s.get("endwarn") != b.posts[-1]["id"]:
                 b.say(f"📦 Tayyor story'lar {end.day}-{MON[end.month-1]}da tugaydi. Claude'ga «keyingi 60 tani qil» deb yozing."); b.s["endwarn"] = b.posts[-1]["id"]

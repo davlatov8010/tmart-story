@@ -21,4 +21,4 @@ Har oyda bir marta: `posts.json` dagi oxirgi sanadan keyingi har kunga 2 tadan (
 5. O'tgan va hali chiqmagan yozuvlarni o'chirmang; `state.json` ga tegmang. Eski `s/x/` fayllari ham qolsin.
 
 Egasi har story'ni Telegram'da ✅ bosib tasdiqlaydi. `ok` hech qachon oldindan true qilinmaydi.
-Buffer kaliti yangilansa, `tg.py` dagi `KEYEND` ni ham yangilang. Kalit, token va chat raqami repoga yozilmaydi: repo ochiq.
+Egasi suhbatga kirmaydi, faqat Telegram botdan foydalanadi: savol berib kutmang, o'zingiz qaror qiling. Kalit eslatmasi va yangi story xabarini bot o'zi yuboradi. Kalit, token va chat raqami repoga yozilmaydi: repo ochiq.

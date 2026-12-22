@@ -11,6 +11,7 @@ class H(http.server.BaseHTTPRequestHandler):
             if "createPost" in q: made.append(a["variables"]["i"]);
             if "createPost" in q and BUF.get("boom"): return s.out({"errors":[{"message":"ichki"}]})
             if "createPost" in q: return s.out({"data":{"createPost":BUF["create"]}})
+            if "organizations" in q and BUF.get("dead"): s.send_response(401);s.end_headers();s.wfile.write(b'{"errors":[{"message":"Access token is not valid"}]}');return
             if "organizations" in q: return s.out({"data":{"account":{"organizations":[{"id":"o"}]}}})
             if "channels" in q: return s.out({"data":{"channels":[{"id":"ch","service":"instagram","type":"business","isDisconnected":False,"isLocked":False},{"id":"x","service":"threads","type":"p","isDisconnected":False,"isLocked":False}]}})
             return s.out({"data":{"post":{"id":"p1","status":BUF["status"],"externalLink":BUF.get("link","https://ig/s/1") if BUF["status"]=="sent" else None,"error":{"message":"E"} if BUF["status"]=="error" else None}}})
@@ -96,3 +97,12 @@ setst({},{});os.environ.update(TEST="true",LIVE="");runl(btn("test:sw"),btn("tes
 import datetime as dt
 P=json.load(open(d+"/posts.json"));j=json.load(open(d+"/state.json"));j["tg"].pop("endwarn",None);json.dump(j,open(d+"/state.json","w"));P2=[dict(p) for p in P];P2[-1]["time"]=(dt.datetime.now(dt.timezone(dt.timedelta(hours=5)))+dt.timedelta(days=3)).strftime("%Y-%m-%d %H:%M");json.dump(P2,open(d+"/posts.json","w"))
 runb();assert sum("tugaydi. Claude" in a["text"] for a in T("sendMessage"))==1;runb();assert not any("tugaydi. Claude" in a["text"] for a in T("sendMessage"));print("ok: story'lar tugashidan oldin bir marta eslatadi")
+
+S=lambda:json.load(open(d+"/state.json"))
+def kset(**k): j=S();j["tg"]["key"].update(k);json.dump(j,open(d+"/state.json","w"))
+M=lambda x:[a for a in T("sendMessage") if x in a["text"]]
+day=lambda n:str((dt.datetime.now(dt.timezone(dt.timedelta(hours=5)))+dt.timedelta(days=n)).date())
+setst({},{});runb();kset(end=day(6));runb();assert not M("almashtirish vaqti");kset(end=day(5));runb();assert len(M("almashtirish vaqti"))==1;runb();assert not M("almashtirish vaqti");print("ok: kalit tugashidan 5 kun oldin kuniga bir marta eslatadi")
+os.environ["BUFFER_KEY"]="BSECRET2";runb();assert len(M("Yangi kalit ishlayapti"))==1 and S()["tg"]["key"]["end"]==day(30);runb();assert not M("Yangi kalit");upd+=[btn("key:90",m=700)];runb();assert S()["tg"]["key"]["end"]==day(90) and T("editMessageText") and not M("almashtirish");print("ok: yangi kalitni o'zi sezadi, muddatini tugmadan oladi")
+BUF["dead"]=1;kset(day="");runb();assert len(M("ulanishi ishlamayapti"))==1;runb();assert not M("ulanishi");os.environ["BUFFER_KEY"]="BSECRET3";runb();assert len(M("ulanishi ishlamayapti"))==1 and not M("Yangi kalit");runb();assert not M("ulanishi");BUF["dead"]=0;runb();assert len(M("Yangi kalit ishlayapti"))==1;print("ok: kalit o'lsa kuniga bir marta aytadi; noto'g'ri kalit tuzatilgach tan oladi")
+P=json.load(open(d+"/posts.json"));P.append({**P[-1],"id":"YANGI"});json.dump(P,open(d+"/posts.json","w"));runb();assert len(M("1 ta yangi story"))==1;runb();assert not M("yangi story");print("ok: yangi story qo'shilsa bir marta aytadi")

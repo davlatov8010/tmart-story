@@ -29,7 +29,7 @@ def prep(jobs):
     git("add", *[o for _, _, o in jobs])
     if not git("diff", "--cached", "--name-only", "--", "s/x").stdout: return
     git("commit", "-qm", "Almashtirilgan rasm", "--", "s/x"); push()
-bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0
+bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0; bot.probe = buf.channel
 if env("TG_TOKEN"):
     try:
         active = bot.step()
@@ -54,7 +54,7 @@ if env("TG_TOKEN") and tg.owner():
             was = old.get(k, (None, None))
             if (v.get("state"), v.get("link")) == was or k not in bot.by: continue
             p = bot.by[k]; name = bot.src(p).get("title", k)
-            if v.get("state") != was[0]: bot.say({"joylandi": f"🎉 «{name}» Instagramga chiqdi!", "noaniq": f"❓ «{name}» chiqqan-chiqmagani noma'lum. Instagramni tekshiring, yo'q bo'lsa o'zingiz qo'yib yuboring.", "xato": f"⚠️ «{name}» Instagramga chiqmadi. O'zingiz qo'yib yuboring, sababini Claude'ga ayting."}.get(v["state"], f"⏳ «{name}» yuborildi, natijasini kutyapman. Instagramni ham tekshirib ko'ring."))
+            if v.get("state") != was[0]: bot.say({"joylandi": f"🎉 «{name}» Instagramga chiqdi!", "noaniq": f"❓ «{name}» chiqqan-chiqmagani noma'lum. Instagramni tekshiring, yo'q bo'lsa o'zingiz qo'yib yuboring.", "xato": f"⚠️ «{name}» Instagramga chiqmadi. O'zingiz qo'yib yuboring."}.get(v["state"], f"⏳ «{name}» yuborildi, natijasini kutyapman. Instagramni ham tekshirib ko'ring."))
             if k in full["tg"]["sent"]: bot.redraw(p, full["tg"]["sent"][k])
         for k, why in bad:
             if k not in full["ig"] and bot.s["rem"].get(k) != "err": bot.s["rem"][k] = "err"; bot.say(f"⚠️ «{bot.src(bot.by[k]).get('title', k)}» hali chiqmadi, yana urinaman. Sababi: {why.replace('<', '')}")
