@@ -3,11 +3,18 @@
   "sinov-51168970340": {
    "state": "joylandi",
    "post": "6b2ae57c955a94e58bf18562",
-   "t": 1797973382.8880143
+   "t": 1797973382.8880143,
+   "link": "https://www.instagram.com/stories/tmart.uz/4058018261245075259"
+  },
+  "sinov-51171600260": {
+   "state": "joylandi",
+   "post": "6b2ae9800e2d6912eca916e4",
+   "t": 1797974410.8538706,
+   "link": "https://www.instagram.com/stories/tmart.uz/4058025868597398536"
   }
  },
  "tg": {
-  "offset": 66235586,
+  "offset": 66235596,
   "sent": {
    "2026-12-23a": 3,
    "2026-12-23a-v2": 4,
@@ -19,6 +26,6 @@
   "swap": {},
   "seen": {},
   "rem": {},
-  "ver": 3
+  "ver": 4
  }
 }
