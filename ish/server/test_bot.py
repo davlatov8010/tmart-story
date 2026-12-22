@@ -1,3 +1,4 @@
+import os as _o;_o.environ["TMART_QUIET"]="0"
 import datetime as dt,http.server,json,os,shutil,subprocess,sys,tempfile,threading
 R="/home/user/tmart-story";ig=[];tgc=[];upd=[];late=[];mid=[100];made=[];BUF={"create":{"__typename":"PostActionSuccess","post":{"id":"p1"}},"status":"sent"}
 class H(http.server.BaseHTTPRequestHandler):
@@ -87,7 +88,7 @@ setst({},{});N0=len(made);upd+=[btn("ok:B",m=503)];runb();assert K(T("editMessag
 upd+=[btn("ok:A",m=501)];runb();x=[a for a in T("editMessageCaption") if a["message_id"]==501][-1];assert K(x)==["🗑 O'chirish*"] and x["reply_markup"]["inline_keyboard"][0][0]["url"]=="https://ig/s/1" and len(made)==1;print("ok: qo'yilmagan: 2 tugma; qo'yilgan: faqat o'chirish; chiqqan: story havolasi")
 
 setst({},{"A":True})
-c2=d+"-2";g("clone","-q",d+".git",c2);open(c2+"/README","w").write("x");g("add",".",c=c2);g("commit","-qm","boshqa",c=c2);g("push","-q",c=c2)
+c2=d+"-2";g("clone","-q","-b","main",d+".git",c2);open(c2+"/README","w").write("x");g("add",".",c=c2);g("commit","-qm","boshqa",c=c2);g("push","-q",c=c2)
 runb();r=json.loads(g("show","main:state.json",c=d+".git"));assert r["ig"]["A"]["state"]=="joylandi" and len(made)==1
 setst({},{"A":True});os.rename(d+".git",d+".x");runb(1);assert not made and "A" not in IG();os.rename(d+".x",d+".git");runb();assert len(made)==1;print("ok: holat chiqishdan oldin GitHub'ga yoziladi; yozilmasa story chiqmaydi")
 
@@ -106,3 +107,20 @@ setst({},{});runb();kset(end=day(6));runb();assert not M("almashtirish vaqti");k
 os.environ["BUFFER_KEY"]="BSECRET2";runb();assert len(M("Yangi kalit ishlayapti"))==1 and S()["tg"]["key"]["end"]==day(30);runb();assert not M("Yangi kalit");upd+=[btn("key:90",m=700)];runb();assert S()["tg"]["key"]["end"]==day(90) and T("editMessageText") and not M("almashtirish");print("ok: yangi kalitni o'zi sezadi, muddatini tugmadan oladi")
 BUF["dead"]=1;kset(day="");runb();assert len(M("ulanishi ishlamayapti"))==1;runb();assert not M("ulanishi");os.environ["BUFFER_KEY"]="BSECRET3";runb();assert len(M("ulanishi ishlamayapti"))==1 and not M("Yangi kalit");runb();assert not M("ulanishi");BUF["dead"]=0;runb();assert len(M("Yangi kalit ishlayapti"))==1;print("ok: kalit o'lsa kuniga bir marta aytadi; noto'g'ri kalit tuzatilgach tan oladi")
 P=json.load(open(d+"/posts.json"));P.append({**P[-1],"id":"YANGI"});json.dump(P,open(d+"/posts.json","w"));runb();assert len(M("1 ta yangi story"))==1;runb();assert not M("yangi story");print("ok: yangi story qo'shilsa bir marta aytadi")
+
+_h=dt.datetime.now(dt.timezone(dt.timedelta(hours=5))).hour;night=not 8<=_h<23
+os.environ["TMART_QUIET"]="1";c=open(d+"/tg.py").read();assert c.count("now().hour")==1;open(d+"/tg.py","w").write(c.replace("now().hour","3"));kset(day="",end=day(2));setst({},{});j=S();j["tg"]["sent"]={"B":503};json.dump(j,open(d+"/state.json","w"));upd+=[btn("ok:B",m=503)];runb();assert not T("sendMessage") and not T("sendPhoto") and S()["tg"]["ok"]=={"B":True} and K(T("editMessageCaption")[0])==["🗑 O'chirish"]
+open(d+"/tg.py","w").write(c.replace("now().hour","10"));runb();assert T("sendPhoto") and M("almashtirish vaqti");print("ok: tunda bosishga javob beradi, lekin o'zi xabar yozmaydi; ertalab yuboradi")
+
+import shutil
+os.makedirs(d+"/server",exist_ok=True);shutil.copy("/home/user/tmart-story/server/loop.sh",d+"/server/loop.sh");g("add",".",c=d);g("commit","-qm","srv",c=d);g("pull","-q","--rebase",c=d);g("push","-q",c=d)
+H=d+"-home";os.makedirs(H)
+def srv():
+    ig.clear();tgc.clear();r=subprocess.run(["bash",d+"/server/loop.sh"],env={**os.environ,"HOME":H,"ONCE":"1","IG_TOKEN":"","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"3","TMART_QUIET":"0"},capture_output=True,text=True);assert "SECRET" not in r.stdout+r.stderr and "Traceback" not in r.stderr,r.stdout+r.stderr;return r.stdout
+setst({},{"A":True});g("commit","-qam","h",c=d);srv();r=json.loads(g("show","main:state.json",c=d+".git"));assert len(made)==1 and r["ig"]["A"]["state"]=="joylandi" and os.path.exists(H+"/tmart.ok")
+late[:]=[btn("ok:B",m=503)];srv();assert json.loads(g("show","main:state.json",c=d+".git"))["tg"]["ok"].get("B") is True and len(made)==1
+os.remove(H+"/tmart.ok");os.rename(d+".git",d+".x");o=srv();assert "XATO" in o and not os.path.exists(H+"/tmart.ok") and not tgc;os.rename(d+".x",d+".git");print("ok: server: chiqaradi, darrov javob beradi, holatni saqlaydi; GitHub uzilsa kutadi")
+
+setst({},{"A":True});g("commit","-qam","h",c=d);g("pull","-q","--rebase",c=d);g("push","-q",c=d)
+shutil.rmtree(c2);g("clone","-q","-b","main",d+".git",c2);j=json.load(open(c2+"/state.json"));j["ig"]["A"]={"state":"joylandi","t":1};json.dump(j,open(c2+"/state.json","w"),ensure_ascii=False,indent=1);j=S();j["ig"]["A"]={"state":"xato"};json.dump(j,open(d+"/state.json","w"),ensure_ascii=False,indent=1);g("commit","-qam","mahalliy",c=d);g("commit","-qam","zaxira",c=c2);g("push","-q",c=c2)
+srv();srv();assert not made and IG()["A"]["state"]=="joylandi" and os.path.exists(H+"/tmart.ok");print("ok: server va zaxira to'qnashsa: story ikki marta chiqmaydi, server o'zi tiklanadi")

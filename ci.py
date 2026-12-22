@@ -35,6 +35,7 @@ if env("TG_TOKEN"):
         active = bot.step()
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     keep()
+if env("SERVER"): active = 1          # serverda doim tinglaydi
 old = {k: (v.get("state"), v.get("link")) for k, v in full["ig"].items()}; bad = []
 if env("BUFFER_KEY"):
     bad = buf.main(bot.final(), full["ig"], keep_push, url, tg.when, tg.now()); rc = rc or int(bool(bad))
@@ -72,7 +73,7 @@ if env("TG_TOKEN") and env("TG_CHAT_ID") and active:
     try: bot.listen(keep)
     except Exception as e: poster.log(f"XATO: {e}")
     keep()
-if env("GITHUB_ACTIONS"):
+if env("GITHUB_ACTIONS") or env("SERVER"):
     try: keep_push()
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
 sys.exit(rc)

@@ -1,7 +1,7 @@
 name: Instagramga joylash
 on:
-  schedule:            # UTC: Toshkentda 08:03-22:53, har 10 daqiqada
-    - cron: '3-59/10 3-17 * * *'
+  schedule:            # kecha-kunduz har 10 daqiqada (tunda faqat tugmalarga javob)
+    - cron: '3-59/10 * * * *'
   workflow_dispatch:
     inputs:
       test:
@@ -10,6 +10,10 @@ on:
         default: false
       live:
         description: Sinovdagi tugma haqiqiy story chiqarsin (test bilan birga)
+        type: boolean
+        default: false
+      server:
+        description: Serverni o'rnatish yoki yangilash
         type: boolean
         default: false
       check:
@@ -22,6 +26,20 @@ concurrency:
   group: post
   cancel-in-progress: false
 jobs:
+  server:
+    if: inputs.server
+    runs-on: ubuntu-latest
+    environment: story
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash server/ssh.sh setup
+        env:
+          ORACLE_IP: ${{ secrets.ORACLE_IP }}
+          ORACLE_KEY: ${{ secrets.ORACLE_KEY }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
   tekshir:
     if: inputs.check
     runs-on: ubuntu-latest
@@ -33,15 +51,25 @@ jobs:
         env:
           BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
   post:
-    if: ${{ !inputs.check }}
+    if: ${{ !inputs.check && !inputs.server }}
     runs-on: ubuntu-latest
     environment: story
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m pip install -q --break-system-packages pillow
+      - id: srv      # server tirik bo'lsa, bu yerda hech narsa qilinmaydi; server jim bo'lsa, zaxira bot ishlaydi
+        run: if timeout 90 bash server/ssh.sh alive; then echo "Server ishlayapti"; echo alive=1 >> "$GITHUB_OUTPUT"; fi
+        env:
+          ORACLE_IP: ${{ secrets.ORACLE_IP }}
+          ORACLE_KEY: ${{ secrets.ORACLE_KEY }}
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
+      - if: steps.srv.outputs.alive != '1'
+        run: python3 -m pip install -q --break-system-packages pillow
         continue-on-error: true      # faqat almashtirishga kerak, story chiqishini to'xtatmasin
-      - run: python3 ci.py
+      - if: steps.srv.outputs.alive != '1'
+        run: python3 ci.py
         env:
           TEST: ${{ inputs.test }}
           LIVE: ${{ inputs.live }}
@@ -49,7 +77,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-      - if: always()
+      - if: always() && steps.srv.outputs.alive != '1'
         run: |
           [ -f state.json ] || exit 0
           git config user.name tmart-bot

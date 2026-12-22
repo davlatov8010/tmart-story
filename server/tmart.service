@@ -1,0 +1,12 @@
+[Unit]
+Description=T-MART story bot
+After=network-online.target
+Wants=network-online.target
+[Service]
+User=ubuntu
+EnvironmentFile=/home/ubuntu/tmart.env
+ExecStart=/bin/bash /home/ubuntu/tmart-story/server/loop.sh
+Restart=always
+RestartSec=20
+[Install]
+WantedBy=multi-user.target

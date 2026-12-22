@@ -26,6 +26,7 @@ def call(method, **a):
     except urllib.error.URLError: raise RuntimeError(f"Telegram {method}: ulanib bo'lmadi") from None
 def owner(): return os.environ.get("TG_CHAT_ID", "").strip()
 def auto(): return any(os.environ.get(n, "").strip() for n in ("BUFFER_KEY", "IG_TOKEN"))      # Instagram ulanganmi
+def quiet(): return not 8 <= now().hour < 23 and os.environ.get("TMART_QUIET", "1") == "1"       # tunda o'zi xabar yozmaydi, faqat bosishlarga javob beradi
 def now(): return dt.datetime.now(poster.TZ)
 def when(p): return dt.datetime.strptime(p["time"], "%Y-%m-%d %H:%M").replace(tzinfo=poster.TZ)
 def day(d):
@@ -143,7 +144,7 @@ class Bot:
                 + ("Instagram ulangan: story o'zi chiqadi" if auto() else "Instagram ulanmagan: story'ni o'zingiz qo'yasiz"))
     def help(b):
         return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: vaqti kelganda chiqadi\n🔄 <b>Almashtirish</b>: o'rniga boshqa rasm\n🗑 <b>O'chirish</b>: hali chiqmagan bo'lsa bekor qiladi, chiqqan bo'lsa story'ni ochadi, u yerda o'zingiz o'chirasiz\n\nHech narsa bosmasangiz, story chiqmaydi.\n"
-                + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin. Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ishlamayman (23:00–08:00).")
+                + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin. Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ham javob beraman, lekin yangi rasmlarni 08:00 dan keyin yuboraman.")
     def read(b, wait=0):
         """Yangi xabar va bosishlarni o'qiydi; nechta bo'lganini qaytaradi."""
         ups = call("getUpdates", offset=b.s.get("offset", 0), timeout=wait, allowed_updates=["message", "callback_query"])
@@ -227,7 +228,7 @@ class Bot:
         b.s["total"] = n
     def step(b):
         n = b.read()
-        if owner():
+        if owner() and not quiet():
             for f in (b.keycare, b.news):
                 try: f()
                 except Exception as e: poster.log(f"XATO: {e}")
