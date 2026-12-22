@@ -11,6 +11,7 @@ if [ "$1" = log ]; then r 'systemctl is-active tmart caddy; date; uptime; free -
 import json;s=json.load(open(\"tmart/state.json\"));print({k:v.get(\"state\") for k,v in s[\"ig\"].items()}, s[\"tg\"][\"ok\"], s[\"tg\"].get(\"key\",{}).get(\"end\"))"'; exit; fi
 r 'echo ULANDI; . /etc/os-release; echo "$PRETTY_NAME"; free -m | sed -n 2p' || { echo "XATO: serverga kirib bo'lmadi"; exit 1; }
 echo "HOST: tmart $(r 'cat /etc/ssh/ssh_host_ed25519_key.pub' | cut -d" " -f1,2)"
+if [ "$1" = port ]; then for p in 22 80 443; do timeout 8 bash -c "echo > /dev/tcp/$IP/$p" 2>/dev/null && echo "$p ochiq" || echo "$p YOPIQ"; done; r 'systemctl is-active caddy; sudo ss -ltn | grep -E ":(80|443) "; sudo iptables -L INPUT -n --line-numbers | head -8; sudo journalctl -u caddy -n 6 --no-pager -o cat | cut -c1-250'; exit; fi
 T=$(mktemp); tar -czf "$T" -C "$D/.." --exclude=.git --exclude=ish --exclude=s/x --exclude=__pycache__ . && cp2 "$T" tmart.tgz || exit 1
 printf 'TG_TOKEN=%s\nTG_CHAT_ID=%s\nBASE_URL=https://%s.sslip.io\n' "$(v TG_TOKEN)" "$(v TG_CHAT_ID)" "${IP//./-}" | r 'umask 077; cat > tmart.env'
 v BUFFER_KEY | r '[ -s buffer.key ] && cat >/dev/null || { umask 077; cat > buffer.key; }'      # botda almashtirilgan kalit saqlanib qoladi

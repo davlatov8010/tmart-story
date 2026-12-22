@@ -15,7 +15,7 @@ on:
       server:
         description: Oracle server
         type: choice
-        options: ['', setup, log]
+        options: ['', setup, log, port]
         default: ''
       check:
         description: Buffer API tekshiruvi
