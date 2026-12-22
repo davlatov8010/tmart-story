@@ -51,7 +51,9 @@ jobs:
       - if: always()
         run: |
           [ -f state.json ] || exit 0
+          git config user.name tmart-bot
+          git config user.email tmart-bot@users.noreply.github.com
           git add state.json
           git diff --cached --quiet && exit 0
-          git -c user.name=tmart-bot -c user.email=tmart-bot@users.noreply.github.com commit -qm "Holat"
+          git commit -qm "Holat"
           git pull -q --rebase && git push -q

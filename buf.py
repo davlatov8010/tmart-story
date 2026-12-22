@@ -37,7 +37,10 @@ def check(st, k, save, tries=1):
         else: poster.log(f"KUTILMOQDA: {k}: {p['status']} usul={p.get('schedulingType')} vaqti={p.get('dueAt')} eslatma={p.get('notificationStatus')}")
 def publish(key, url, st, save, tries=24):
     cid = channel()["id"]
-    st[key] = {"state": "noaniq", "t": time.time()}; save()      # oldin yozamiz: javob yo'qolsa ham ikki marta chiqmaydi
+    st[key] = {"state": "noaniq", "t": time.time()}
+    try: save()
+    except Exception: st.pop(key); raise
+    # oldin yozamiz: javob yo'qolsa ham ikki marta chiqmaydi
     try:
         r = gql(CREATE, i=story(cid, url))["createPost"]
         if "post" not in r: raise Rejected(f"Buffer: {r.get('message', r['__typename'])}"[:300])
