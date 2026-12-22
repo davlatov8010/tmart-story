@@ -55,13 +55,13 @@ def main(posts, st, save, url, when, now):
         except Exception as e: poster.log(f"XATO: {p['id']}: {e}"); bad.append((p["id"], str(e)))
     return bad
 def probe():
-    """Hech narsa joylamasdan: so'rov shakli va (kalit bo'lsa) kanalni tekshiradi."""
-    T = 'query{__type(name:"ImageAssetInput"){inputFields(includeDeprecated:true){name type{name kind}}}}'
-    print("RASM", [f["name"] for f in gql(T)["__type"]["inputFields"]]) if not on() else None
-    for n, q, i in (("STORY", CREATE, story("tekshiruv", "https://example.com/a.jpg")), ("HOLAT", STATUS, {"id": "tekshiruv"})):
-        if n == "STORY" and on(): continue       # kalit bilan haqiqiy so'rov yubormaymiz
-        try: print(n, gql(q, i=i))
-        except Exception as e: print(n, type(e).__name__, e)
-    if on():
-        c = channel(); print("KANAL", c["service"], c["type"], "ulangan")
+    """Hech narsa joylamay va o'chirmay: imkoniyatlarni logga yozadi."""
+    q = "query($n:String!){__type(name:$n){description enumValues{name description} fields{name description} inputFields{name description} possibleTypes{name}}}"
+    for n in ("PostAction", "DeletePostInput", "DeletePostPayload", "PostNotDeletableError"): print("TUR", n, json.dumps(gql(q, n=n)["__type"], ensure_ascii=False))
+    print("DEL", [f["description"] for f in gql(q, n="Mutation")["__type"]["fields"] if f["name"] == "deletePost"], [f["description"] for f in gql(q, n="Post")["__type"]["fields"] if f["name"] in ("externalLink", "allowedActions")])
+    st = json.load(open("state.json"))["ig"]
+    for k, v in st.items():
+        if v.get("post"):
+            p = gql("query($i:PostInput!){post(input:$i){status allowedActions externalLink sentAt}}", i={"id": v["post"]})["post"]; l = p.pop("externalLink") or ""; print("POST", k, p, "havola:", l.split("/")[3:4] == ["stories"], l.count("/"), bool(l))
+    print("KANAL", channel()["type"])
 if __name__ == "__main__": probe()
