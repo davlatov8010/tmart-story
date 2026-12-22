@@ -5,7 +5,7 @@ API = os.environ.get("TMART_BUF_API", "https://api.buffer.com")
 WAIT = float(os.environ.get("TMART_WAIT", "5"))
 class Rejected(Exception): pass          # Buffer aniq rad etdi: post yaratilmagan
 CREATE = """mutation($i:CreatePostInput!){createPost(input:$i){__typename ... on PostActionSuccess{post{id status error{message}}} ... on MutationError{message}}}"""
-STATUS = """query($i:PostInput!){post(input:$i){id status error{message}}}"""
+STATUS = """query($i:PostInput!){post(input:$i){id status schedulingType dueAt notificationStatus error{message}}}"""
 def on(): return bool(os.environ.get("BUFFER_KEY", "").strip())
 def gql(q, **v):
     h = {"Content-Type": "application/json", "User-Agent": "tmart-story", "Authorization": "Bearer " + os.environ.get("BUFFER_KEY", "").strip()}
@@ -34,6 +34,7 @@ def check(st, k, save, tries=1):
         if p["status"] == "sent": st[k]["state"] = "joylandi"; save(); poster.log(f"JOYLANDI: {k}"); return
         if p["status"] == "error": st[k].update(state="xato", why=((p.get("error") or {}).get("message") or "")[:300]); save(); poster.log(f"XATO: {k}: {st[k]['why']}"); return
         if i < tries - 1: time.sleep(WAIT)
+        else: poster.log(f"KUTILMOQDA: {k}: {p['status']} usul={p.get('schedulingType')} vaqti={p.get('dueAt')} eslatma={p.get('notificationStatus')}")
 def publish(key, url, st, save):
     cid = channel()["id"]
     st[key] = {"state": "noaniq", "t": time.time()}; save()      # oldin yozamiz: javob yo'qolsa ham ikki marta chiqmaydi
