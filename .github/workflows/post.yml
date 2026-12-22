@@ -3,6 +3,11 @@ on:
   schedule:            # UTC: Toshkentda 08:03-22:53, har 10 daqiqada
     - cron: '3-59/10 3-17 * * *'
   workflow_dispatch:
+    inputs:
+      test:
+        description: Sinov xabari yuborish
+        type: boolean
+        default: false
 permissions:
   contents: write
 concurrency:
@@ -18,6 +23,7 @@ jobs:
       - run: python3 -m pip install -q --break-system-packages pillow
       - run: python3 ci.py
         env:
+          TEST: ${{ inputs.test }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}

@@ -17,7 +17,9 @@ def prep(jobs):
     g("add", *[o for _, _, o in jobs]); g("commit", "-qm", "Almashtirilgan rasm"); g("pull", "-q", "--rebase", "--autostash"); g("push", "-q")
 bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0
 if env("TG_TOKEN"):
-    try: active = bot.step()
+    try:
+        active = bot.step()
+        if env("TEST") == "true" and tg.owner(): bot.test(); active = 1; tg.LISTEN = max(tg.LISTEN, 300) if tg.LISTEN else 0
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     keep()
 if env("IG_TOKEN"):

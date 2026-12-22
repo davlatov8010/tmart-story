@@ -73,7 +73,9 @@ class Bot:
         return False
     def press(b, q):
         act, _, k = q["data"].partition(":"); p = b.by.get(k); mid = q["message"]["message_id"]; note = ""; media = False
-        if not p:
+        if act == "test":
+            note = {"ok": "✅ Qo'yamiz", "sw": "🔄 Boshqasini ber", "no": "❌ Yo'q"}.get(k, "") + " tugmasi ishlayapti!"
+        elif not p:
             note = "Bu eski rasm, o'rniga yangisi bor"
             call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
         elif act in ("ok", "no", "sw", "did"):
@@ -145,6 +147,12 @@ class Bot:
                 elif ok is True and not auto() and s["rem"].get(k) != "now" and now() >= t:
                     b.say(f"📲 Vaqti keldi! «{name}» ni Instagram story'ga qo'ying.", **r, reply_markup={"inline_keyboard": [[{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}], [{"text": "📲 Qo'ydim", "callback_data": "did:" + k}]]}); s["rem"][k] = "now"
             except Exception as e: poster.log(f"XATO: {e}")
+    def test(b):
+        """Sinov: jadvalga tegmaydigan rasm va tugmalar."""
+        p = next((p for p in b.posts if when(p) > now()), b.posts[-1])
+        kb = [[{"text": "✅ Qo'yamiz", "callback_data": "test:ok"}], [{"text": "🔄 Boshqasini ber", "callback_data": "test:sw"}, {"text": "❌ Yo'q", "callback_data": "test:no"}]]
+        r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption="🧪 <b>Sinov xabari</b>\n\nTugmalardan birini bosing, darrov javob beraman.\nBu faqat sinov, jadvalga ta'sir qilmaydi.", parse_mode="HTML", reply_markup={"inline_keyboard": kb})
+        poster.log(f"Sinov yuborildi: {r['message_id']}")
     def step(b):
         n = b.read()
         if owner():
