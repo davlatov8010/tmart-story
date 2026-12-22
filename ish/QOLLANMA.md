@@ -22,3 +22,10 @@ Har oyda bir marta: `posts.json` dagi oxirgi sanadan keyingi har kunga 2 tadan (
 
 Egasi har story'ni Telegram'da ✅ bosib tasdiqlaydi. `ok` hech qachon oldindan true qilinmaydi.
 Egasi suhbatga kirmaydi, faqat Telegram botdan foydalanadi: savol berib kutmang, o'zingiz qaror qiling. Kalit eslatmasi va yangi story xabarini bot o'zi yuboradi. Kalit, token va chat raqami repoga yozilmaydi: repo ochiq.
+
+## Bot qayerda ishlaydi
+Bot 2026-12-23 dan Oracle serverda (systemd `tmart`), GitHub jadvali o'chirilgan. Holat (`state.json`) SERVERDA asosiy, repodagisi eski.
+- Tekshirish: `gh api -X POST repos/davlatov8010/tmart-story/actions/workflows/post.yml/dispatches -f ref=main -f 'inputs[server]=log'` (natija Actions logida; `port`: portlar).
+- Yangilash: main'ga push, keyin `inputs[server]=setup`. Serverdagi holat va kalit saqlanib qoladi, rasmlar va kod yangilanadi.
+- `post` ishini (test, live yoki bo'sh) ISHGA TUSHIRMANG: serverdagi bot bilan to'qnashadi, story ikki marta chiqishi mumkin.
+- Serverga sun'iy yuklama qo'yilmaydi (Oracle qoidasi). Server to'xtasa, egasi Oracle'da Compute > Instances > tmart > Start bosadi.

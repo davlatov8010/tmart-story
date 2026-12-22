@@ -15,6 +15,10 @@ on:
         type: choice
         options: ['', setup, log, port]
         default: ''
+      zaxira:
+        description: Botni GitHub'da ishlatish (faqat Oracle o'chgan bo'lsa)
+        type: boolean
+        default: false
       check:
         description: Buffer API tekshiruvi
         type: boolean
@@ -50,8 +54,8 @@ jobs:
       - run: python3 buf.py
         env:
           BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
-  post:
-    if: ${{ !inputs.check && (inputs.server || '') == '' }}
+  post:            # zaxira: bot Oracle'da, shuning uchun faqat server o'chganda qo'lda (zaxira=true)
+    if: ${{ inputs.zaxira }}
     runs-on: ubuntu-latest
     environment: story
     timeout-minutes: 15
