@@ -5,7 +5,7 @@ echo "Dasturlar o'rnatilmoqda, 2-5 daqiqa..."
 sudo cloud-init status --wait >/dev/null 2>&1 || true
 export DEBIAN_FRONTEND=noninteractive; A="sudo -E apt-get -o DPkg::Lock::Timeout=300"; command -v caddy >/dev/null && python3 -c 'import PIL' 2>/dev/null || { export NEEDRESTART_SUSPEND=1; $A update -qq; $A install -yqq python3-pil caddy >/dev/null; }
 sudo systemctl stop tmart 2>/dev/null || true
-mkdir -p tmart; [ -f tmart/state.json ] && cp tmart/state.json state.zaxira.json
+mkdir -p tmart; rm -f state.zaxira.json; systemctl is-enabled -q tmart 2>/dev/null && cp tmart/state.json state.zaxira.json || true      # bot ishlagan bo'lsa, xotirasi serverda asosiy
 tar -xzf tmart.tgz -C tmart; [ -f state.zaxira.json ] && cp state.zaxira.json tmart/state.json; rm -f tmart.tgz
 for p in 80 443; do sudo iptables -C INPUT -p tcp --dport $p -j ACCEPT 2>/dev/null || sudo iptables -I INPUT -p tcp --dport $p -j ACCEPT; done; sudo netfilter-persistent save >/dev/null 2>&1 || true
 chmod 755 ~; printf '%s {\n\troot * /home/ubuntu/tmart\n\t@rasm path_regexp ^/s/[^.].*\\.jpg$\n\thandle @rasm {\n\t\tfile_server\n\t}\n\trespond 404\n}\n' "${B#https://}" | sudo tee /etc/caddy/Caddyfile >/dev/null; sudo systemctl restart caddy

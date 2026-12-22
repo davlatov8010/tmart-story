@@ -1,7 +1,5 @@
 name: Instagramga joylash
 on:
-  schedule:            # kecha-kunduz har 10 daqiqada (tunda faqat tugmalarga javob)
-    - cron: '3-59/10 * * * *'
   workflow_dispatch:
     inputs:
       test:
