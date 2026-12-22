@@ -1,5 +1,5 @@
 """Telegram bot: rasmni egasiga yuboradi, tugmalar va menyuga javob beradi."""
-import datetime as dt, json, os, time, urllib.error, urllib.request
+import datetime as dt, json, os, random, time, urllib.error, urllib.request
 import poster
 from sana import DAYS, MON
 API = os.environ.get("TMART_TG_API", "https://api.telegram.org")
@@ -54,10 +54,17 @@ class Bot:
         if full: kb.insert(0, [{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}])
         return f"🍜 <b>{b.src(p).get('title', 'Story')}</b>\n🗓 {day(t)}, {hm}\n\n{st}", {"inline_keyboard": kb}
     def say(b, text, **a): return call("sendMessage", chat_id=owner(), text=text, parse_mode="HTML", **a)
+    def media(b, mid, path, c, kb):
+        for i in range(4):                  # yangi yuklangan rasm havolasi bir necha soniya kechikishi mumkin
+            try: return call("editMessageMedia", chat_id=owner(), message_id=mid, media=dict(type="photo", media=b.url(path), caption=c, parse_mode="HTML"), reply_markup=kb)
+            except RuntimeError as e:
+                if "not modified" in str(e): return
+                if i == 3: raise
+                time.sleep(3)
     def redraw(b, p, mid, media=False):
         c, kb = b.view(p)
         try:
-            if media: call("editMessageMedia", chat_id=owner(), message_id=mid, media=dict(type="photo", media=b.url(b.img(p)), caption=c, parse_mode="HTML"), reply_markup=kb)
+            if media: b.media(mid, b.img(p), c, kb)
             else: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
         except RuntimeError as e:
             if "not modified" not in str(e): raise
@@ -75,6 +82,10 @@ class Bot:
         act, _, k = q["data"].partition(":"); p = b.by.get(k); mid = q["message"]["message_id"]; note = ""; media = False
         if act == "test":
             note = {"ok": "✅ Qo'yamiz", "sw": "🔄 Boshqasini ber", "no": "❌ Yo'q"}.get(k, "") + " tugmasi ishlayapti!"
+            if k == "sw":
+                p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); n = random.choice([x for x in b.posts if x is not p and not x.get("fixed")]); out = f"s/x/sinov_{n['id']}.jpg"
+                if b.prep: b.prep([(p, n, out)])
+                b.media(mid, out, f"🧪 <b>Sinov: {n.get('title', 'Story')}</b>\n\nMana, boshqasi! Sana ham moslandi.\nBu faqat sinov, jadvalga ta'sir qilmaydi.", b.TESTKB); note, media = "", True
         elif not p:
             note = "Bu eski rasm, o'rniga yangisi bor"
             call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
@@ -114,7 +125,10 @@ class Bot:
                 if m and not owner() and m["chat"]["type"] == "private":
                     call("sendMessage", chat_id=m["chat"]["id"], text=f"Sizning raqamingiz: {m['chat']['id']}\nUni GitHub'da TG_CHAT_ID ga qo'ying."); continue
                 if not owner() or str((q or m)["from"]["id"]) != owner(): continue       # faqat egasi
-                if q: b.press(q)
+                if q:
+                    try: b.press(q)
+                    except Exception:
+                        b.say("⚠️ Bajarib bo'lmadi. Birozdan keyin tugmani yana bosing."); raise
                 else:
                     t = m.get("text", ""); f = b.plan if t in (PLAN, "/reja") else b.help
                     b.say(f(), reply_markup=MENU)
@@ -147,11 +161,11 @@ class Bot:
                 elif ok is True and not auto() and s["rem"].get(k) != "now" and now() >= t:
                     b.say(f"📲 Vaqti keldi! «{name}» ni Instagram story'ga qo'ying.", **r, reply_markup={"inline_keyboard": [[{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}], [{"text": "📲 Qo'ydim", "callback_data": "did:" + k}]]}); s["rem"][k] = "now"
             except Exception as e: poster.log(f"XATO: {e}")
+    TESTKB = {"inline_keyboard": [[{"text": "✅ Qo'yamiz", "callback_data": "test:ok"}], [{"text": "🔄 Boshqasini ber", "callback_data": "test:sw"}, {"text": "❌ Yo'q", "callback_data": "test:no"}]]}
     def test(b):
         """Sinov: jadvalga tegmaydigan rasm va tugmalar."""
         p = next((p for p in b.posts if when(p) > now()), b.posts[-1])
-        kb = [[{"text": "✅ Qo'yamiz", "callback_data": "test:ok"}], [{"text": "🔄 Boshqasini ber", "callback_data": "test:sw"}, {"text": "❌ Yo'q", "callback_data": "test:no"}]]
-        r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption="🧪 <b>Sinov xabari</b>\n\nTugmalardan birini bosing, darrov javob beraman.\nBu faqat sinov, jadvalga ta'sir qilmaydi.", parse_mode="HTML", reply_markup={"inline_keyboard": kb})
+        r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption="🧪 <b>Sinov xabari</b>\n\nTugmalardan birini bosing, darrov javob beraman.\nBu faqat sinov, jadvalga ta'sir qilmaydi.", parse_mode="HTML", reply_markup=b.TESTKB)
         poster.log(f"Sinov yuborildi: {r['message_id']}")
     def step(b):
         n = b.read()

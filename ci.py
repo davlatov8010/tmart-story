@@ -14,7 +14,9 @@ def prep(jobs):
     """Almashtirilgan rasmlarga yangi sanani yozib, omborga yuklaydi (Telegram va Instagram havoladan oladi)."""
     for p, n, out in jobs: sana.draw(n["base"], out, n["id"], tg.when(p))
     g = lambda *a: subprocess.run(["git", "-C", here, "-c", "user.name=tmart-bot", "-c", "user.email=tmart-bot@users.noreply.github.com", *a], check=True, capture_output=True, timeout=60)
-    g("add", *[o for _, _, o in jobs]); g("commit", "-qm", "Almashtirilgan rasm"); g("pull", "-q", "--rebase", "--autostash"); g("push", "-q")
+    g("add", *[o for _, _, o in jobs])
+    if not g("diff", "--cached", "--name-only", "--", "s/x").stdout: return
+    g("commit", "-qm", "Almashtirilgan rasm", "--", "s/x"); g("pull", "-q", "--rebase", "--autostash"); g("push", "-q")
 bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0
 if env("TG_TOKEN"):
     try:
