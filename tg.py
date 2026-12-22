@@ -174,7 +174,7 @@ class Bot:
         n = b.read()
         if owner():
             if os.environ.get("BUFFER_KEY", "").strip() and now().date() >= KEYEND - dt.timedelta(days=4) and b.s.get("keywarn") != str(KEYEND):
-                b.say(f"🔑 Buffer kaliti {KEYEND.day}-{MON[KEYEND.month-1]}da tugaydi. Yangi kalit olib, GitHub'dagi BUFFER_KEY ni almashtiring, bo'lmasa story'lar chiqmay qoladi."); b.s["keywarn"] = str(KEYEND)
+                b.say(f"🔑 Buffer kaliti {KEYEND.day}-{MON[KEYEND.month-1]}da tugaydi. Yangi kalit olib, GitHub'dagi INSTAGRAM kalitini almashtiring, bo'lmasa story'lar chiqmay qoladi."); b.s["keywarn"] = str(KEYEND)
             if b.s.get("ver") != VER: b.upgrade()
             b.send()
         return n

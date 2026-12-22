@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 buf.py
         env:
-          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
   post:
     if: ${{ !inputs.check }}
     runs-on: ubuntu-latest
@@ -39,7 +39,7 @@ jobs:
       - run: python3 ci.py
         env:
           TEST: ${{ inputs.test }}
-          BUFFER_KEY: ${{ secrets.BUFFER_KEY }}
+          BUFFER_KEY: ${{ secrets.BUFFER_KEY || secrets.INSTAGRAM }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TG_TOKEN: ${{ secrets.TG_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
