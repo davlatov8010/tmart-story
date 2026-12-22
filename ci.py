@@ -7,9 +7,11 @@ env = lambda n: os.environ.get(n, "").strip()
 full = json.load(open(S, encoding="utf-8")) if os.path.exists(S) else {}
 full.setdefault("ig", {}); full.setdefault("tg", {})
 def keep():
-    with open(S, "w", encoding="utf-8") as f: json.dump(full, f, ensure_ascii=False, indent=1)
+    with open(S + ".n", "w", encoding="utf-8") as f: json.dump(full, f, ensure_ascii=False, indent=1); f.flush(); os.fsync(f.fileno())
+    os.replace(S + ".n", S)          # yarim yozilgan fayl qolmasin
 posts = json.load(open(here + "/posts.json", encoding="utf-8")); rc = 0
-url = lambda p: f"https://raw.githubusercontent.com/{env('GITHUB_REPOSITORY')}/{env('GITHUB_REF_NAME')}/{urllib.parse.quote(p)}"
+LOCAL = env("BASE_URL")       # to'liq serverda: rasm ham, holat ham shu yerda, GitHub ishlatilmaydi
+url = lambda p: f"{LOCAL}/{urllib.parse.quote(p)}" if LOCAL else f"https://raw.githubusercontent.com/{env('GITHUB_REPOSITORY')}/{env('GITHUB_REF_NAME')}/{urllib.parse.quote(p)}"
 def git(*a):
     return subprocess.run(["git", "-C", here, "-c", "user.name=tmart-bot", "-c", "user.email=tmart-bot@users.noreply.github.com", *a], check=True, capture_output=True, timeout=60)
 def push():
@@ -20,12 +22,15 @@ def push():
             time.sleep(2)
 def keep_push():
     """Holatni darrov GitHub'ga yozadi. Saqlanmasa, story chiqarilmaydi: aks holda ikki marta chiqishi mumkin."""
-    keep(); git("add", "state.json")
+    keep()
+    if LOCAL: return
+    git("add", "state.json")
     if git("diff", "--cached", "--name-only", "--", "state.json").stdout: git("commit", "-qm", "Holat", "--", "state.json")
     push()
 def prep(jobs):
     """Almashtirilgan rasmlarga yangi sanani yozib, omborga yuklaydi (Telegram va Instagram havoladan oladi)."""
     for p, n, out in jobs: sana.draw(n["base"], out, n["id"], tg.when(p))
+    if LOCAL: return
     git("add", *[o for _, _, o in jobs])
     if not git("diff", "--cached", "--name-only", "--", "s/x").stdout: return
     git("commit", "-qm", "Almashtirilgan rasm", "--", "s/x"); push()

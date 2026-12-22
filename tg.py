@@ -1,5 +1,5 @@
 """Telegram bot: rasmni egasiga yuboradi, tugmalar va menyuga javob beradi."""
-import datetime as dt, hashlib, json, os, random, time, urllib.error, urllib.request
+import datetime as dt, hashlib, json, os, random, re, time, urllib.error, urllib.request
 import poster
 from sana import DAYS, MON
 API = os.environ.get("TMART_TG_API", "https://api.telegram.org")
@@ -7,7 +7,8 @@ AHEAD = dt.timedelta(hours=16)      # rasm chiqishidan shuncha oldin yuboriladi
 SOON = dt.timedelta(hours=1)        # tanlanmagan rasmni shuncha oldin eslatadi
 LISTEN = float(os.environ.get("TMART_LISTEN", "120"))   # tugma bosilgach yana shuncha soniya kutib turadi
 KEYEND = dt.date(2027, 1, 22)       # birinchi Buffer kaliti muddati; keyingilarini egasi botda tanlaydi
-KEYHOW = ("\n\n1. publish.buffer.com/settings/api ni oching, <b>New Key</b> bosing, eng uzun muddatni tanlang, kalitni nusxalang\n"
+KEYFILE = os.environ.get("KEYFILE", "")      # to'liq serverda: yangi kalit bot orqali almashtiriladi
+KEYHOW = ("\n\n1. publish.buffer.com/settings/api ni oching, <b>New Key</b> bosing, eng uzun muddatni tanlang, kalitni nusxalang\n2. Kalitni shu botga yuboring. Tekshirib, xabaringizni darrov o'chirib tashlayman." if KEYFILE else "\n\n1. publish.buffer.com/settings/api ni oching, <b>New Key</b> bosing, eng uzun muddatni tanlang, kalitni nusxalang\n"
           "2. github.com/davlatov8010/tmart-story/settings/environments ni oching, <b>story</b> ga kiring\n"
           "3. <b>INSTAGRAM</b> yonidagi qalamchani bosing, yangi kalitni qo'ying, saqlang\n\nKalitni bu yerga yozmang. Almashtirsangiz, o'zim sezaman va sizga aytaman.")
 VER = 5                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
@@ -159,6 +160,7 @@ class Bot:
                     try: b.press(q)
                     except Exception:
                         b.say("⚠️ Bajarib bo'lmadi. Birozdan keyin tugmani yana bosing."); raise
+                elif KEYFILE and re.fullmatch(r"[\w.\-]{25,300}", m.get("text", "").strip()): b.newkey(m)
                 else:
                     t = m.get("text", ""); f = b.plan if t in (PLAN, "/reja") else b.help
                     b.say(f(), reply_markup=MENU)
@@ -202,6 +204,16 @@ class Bot:
         p = next((p for p in b.posts if when(p) > now()), b.posts[-1]); c, kb = b.testview(False); b.path = b.img(p) if b.live else ""
         r = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption=c, parse_mode="HTML", reply_markup=kb)
         poster.log(f"Sinov yuborildi: {r['message_id']}")
+    def newkey(b, m):
+        """Egasi yuborgan yangi Buffer kaliti: xabarni o'chiradi, tekshiradi, saqlaydi."""
+        try: call("deleteMessage", chat_id=owner(), message_id=m["message_id"])
+        except RuntimeError: b.say("⚠️ Kalit yozilgan xabarni o'zingiz o'chirib tashlang.")
+        old = os.environ.get("BUFFER_KEY", ""); os.environ["BUFFER_KEY"] = m["text"].strip()
+        try: b.probe()
+        except Exception as e:
+            os.environ["BUFFER_KEY"] = old; b.say("⚠️ Bu kalit ishlamadi, eskisi qoldi. Sababi: " + str(e).replace("<", "")); return
+        with open(os.open(KEYFILE + ".n", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f: f.write(os.environ["BUFFER_KEY"])
+        os.replace(KEYFILE + ".n", KEYFILE); b.keycare()
     def keycare(b):
         """Buffer kaliti: almashganini sezadi, muddatini eslatadi, kuniga bir marta ishlashini tekshiradi."""
         key = os.environ.get("BUFFER_KEY", "").strip(); s = b.s; today = now().date()

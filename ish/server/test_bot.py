@@ -113,14 +113,11 @@ os.environ["TMART_QUIET"]="1";c=open(d+"/tg.py").read();assert c.count("now().ho
 open(d+"/tg.py","w").write(c.replace("now().hour","10"));runb();assert T("sendPhoto") and M("almashtirish vaqti");print("ok: tunda bosishga javob beradi, lekin o'zi xabar yozmaydi; ertalab yuboradi")
 
 import shutil
-os.makedirs(d+"/server",exist_ok=True);shutil.copy("/home/user/tmart-story/server/loop.sh",d+"/server/loop.sh");g("add",".",c=d);g("commit","-qm","srv",c=d);g("pull","-q","--rebase",c=d);g("push","-q",c=d)
-H=d+"-home";os.makedirs(H)
-def srv():
-    ig.clear();tgc.clear();r=subprocess.run(["bash",d+"/server/loop.sh"],env={**os.environ,"HOME":H,"ONCE":"1","IG_TOKEN":"","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"3","TMART_QUIET":"0"},capture_output=True,text=True);assert "SECRET" not in r.stdout+r.stderr and "Traceback" not in r.stderr,r.stdout+r.stderr;return r.stdout
-setst({},{"A":True});g("commit","-qam","h",c=d);srv();r=json.loads(g("show","main:state.json",c=d+".git"));assert len(made)==1 and r["ig"]["A"]["state"]=="joylandi" and os.path.exists(H+"/tmart.ok")
-late[:]=[btn("ok:B",m=503)];srv();assert json.loads(g("show","main:state.json",c=d+".git"))["tg"]["ok"].get("B") is True and len(made)==1
-os.remove(H+"/tmart.ok");os.rename(d+".git",d+".x");o=srv();assert "XATO" in o and not os.path.exists(H+"/tmart.ok") and not tgc;os.rename(d+".x",d+".git");print("ok: server: chiqaradi, darrov javob beradi, holatni saqlaydi; GitHub uzilsa kutadi")
-
-setst({},{"A":True});g("commit","-qam","h",c=d);g("pull","-q","--rebase",c=d);g("push","-q",c=d)
-shutil.rmtree(c2);g("clone","-q","-b","main",d+".git",c2);j=json.load(open(c2+"/state.json"));j["ig"]["A"]={"state":"joylandi","t":1};json.dump(j,open(c2+"/state.json","w"),ensure_ascii=False,indent=1);j=S();j["ig"]["A"]={"state":"xato"};json.dump(j,open(d+"/state.json","w"),ensure_ascii=False,indent=1);g("commit","-qam","mahalliy",c=d);g("commit","-qam","zaxira",c=c2);g("push","-q",c=c2)
-srv();srv();assert not made and IG()["A"]["state"]=="joylandi" and os.path.exists(H+"/tmart.ok");print("ok: server va zaxira to'qnashsa: story ikki marta chiqmaydi, server o'zi tiklanadi")
+L=d+"-oracle";shutil.copytree(d,L,ignore=shutil.ignore_patterns(".git"));os.makedirs(L+"/server/oracle",exist_ok=True);[shutil.copy("/home/user/tmart-story/server/oracle/"+f,L+"/server/oracle/") for f in ("loop.sh","sozla.py")]
+def km(t): u=msg(t);u["message"]["message_id"]=9;return u
+KF=L+"-key";open(KF,"w").write("BSECRET3");LS=lambda:json.load(open(L+"/state.json"))
+def orc():
+    ig.clear();tgc.clear();r=subprocess.run(["bash",L+"/server/oracle/loop.sh"],env={"PATH":os.environ["PATH"],"HOME":L,"KEYFILE":KF,"ONCE":"1","BASE_URL":"https://srv.test","TG_TOKEN":"TSECRET","TG_CHAT_ID":"42","TMART_TG_API":B,"TMART_BUF_API":B+"/gql","TMART_WAIT":"0","TMART_LISTEN":"3","TMART_QUIET":"0"},capture_output=True,text=True);assert "SECRET" not in r.stdout+r.stderr and "Traceback" not in r.stderr and "XATO" not in r.stdout,r.stdout+r.stderr
+j=LS();j["ig"]={};j["tg"].update(ok={"A":True},did={},swap={},rem={},sent={"A":501,"B":503},seen={});json.dump(j,open(L+"/state.json","w"));made.clear();late.clear();orc();assert len(made)==1 and made[0]["assets"][0]["image"]["url"].startswith("https://srv.test/s/") and LS()["ig"]["A"]["state"]=="joylandi"
+late[:]=[btn("sw:B",m=503)];orc();sw=LS()["tg"]["swap"];assert "B" in sw and os.path.exists(L+"/s/x/B_"+sw["B"]+".jpg") and any(a["media"]["media"].startswith("https://srv.test/s/x/") for a in T("editMessageMedia")) and len(made)==1;print("ok: Oracle: GitHub'siz chiqaradi, almashtiradi, holatni serverda saqlaydi")
+late[:]=[km("YANGIKALIT_abcdefghijklmnopqrstuvwxyz1")];orc();assert open(KF).read().startswith("YANGIKALIT") and oct(os.stat(KF).st_mode)[-3:]=="600" and T("deleteMessage") and M("Yangi kalit ishlayapti");BUF["dead"]=1;late[:]=[km("XATOKALIT_abcdefghijklmnopqrstuvwxyz1")];orc();assert open(KF).read().startswith("YANGIKALIT") and M("ishlamadi");BUF["dead"]=0;print("ok: Oracle: yangi kalitni botdan oladi, xabarni o'chiradi, xatosini saqlamaydi")

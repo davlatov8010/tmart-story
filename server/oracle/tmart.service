@@ -5,7 +5,7 @@ Wants=network-online.target
 [Service]
 User=ubuntu
 EnvironmentFile=/home/ubuntu/tmart.env
-ExecStart=/bin/bash /home/ubuntu/tmart-story/server/loop.sh
+ExecStart=/bin/bash /home/ubuntu/tmart/server/oracle/loop.sh
 Restart=always
 RestartSec=20
 [Install]

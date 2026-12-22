@@ -5,16 +5,13 @@ IP=$(echo "$ORACLE_IP" | tr -d ' \r\n'); H="$D/known_hosts"
 [ -n "$IP" ] && [ -n "$ORACLE_KEY" ] || { echo "server ulanmagan"; exit 1; }
 if [ "$1" = setup ] && [ ! -s "$H" ]; then O="StrictHostKeyChecking=accept-new"; H=$(mktemp); else O="StrictHostKeyChecking=yes"; fi
 r() { ssh -i "$K" -o "$O" -o UserKnownHostsFile="$H" -o HostKeyAlias=tmart -o ConnectTimeout=15 -o BatchMode=yes -o LogLevel=ERROR "ubuntu@$IP" "$@" 2>&1 | sed "s/$IP/SERVER/g"; return "${PIPESTATUS[0]}"; }
-envs() { for n in TG_TOKEN TG_CHAT_ID BUFFER_KEY; do printf '%s="%s"\n' "$n" "$(printf %s "${!n}" | tr -d ' \r\n"')"; done; }
-SYNC='umask 077; cat > tmart.env.n; if cmp -s tmart.env.n tmart.env; then rm tmart.env.n; else mv tmart.env.n tmart.env; sudo systemctl restart tmart 2>/dev/null; fi; true'
-if [ "$1" = alive ]; then
-  [ -s "$H" ] && envs | r "$SYNC" && r '[ $(( $(date +%s) - $(cat tmart.ok 2>/dev/null || echo 0) )) -lt 600 ]'; exit
-fi
-echo "HOST: $(r 'cat /etc/ssh/ssh_host_ed25519_key.pub' | cut -d" " -f1,2)"
-r 'set -e; cloud-init status --wait >/dev/null 2>&1 || true; sudo apt-get -o DPkg::Lock::Timeout=300 update -qq; sudo DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -yqq git python3-pil >/dev/null
-[ -f .ssh/repo ] || ssh-keygen -qt ed25519 -N "" -C tmart-server -f .ssh/repo; echo "DEPLOY KEY: $(cat .ssh/repo.pub)"
-[ -d tmart-story ] || git clone -q https://github.com/davlatov8010/tmart-story; cd tmart-story
-git remote set-url origin git@github.com:davlatov8010/tmart-story.git; git config core.sshCommand "ssh -i /home/ubuntu/.ssh/repo -o StrictHostKeyChecking=accept-new"; git config user.name tmart-bot; git config user.email tmart-bot@users.noreply.github.com' || exit 1
-envs | r "$SYNC"
-r 'cd tmart-story && git pull -q --rebase && git push -q --dry-run 2>/dev/null' || { echo "KUTILMOQDA: yuqoridagi DEPLOY KEY GitHub'ga yozish huquqi bilan qo'shilsin, keyin qayta ishga tushiring"; exit 1; }
-r 'sudo cp tmart-story/server/tmart.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable -q tmart && sudo systemctl restart tmart && sleep 90; systemctl is-active tmart; ls -l tmart.ok && echo "SERVER TAYYOR"; free -m | sed -n 2p; sudo journalctl -u tmart -n 15 --no-pager -o cat'
+cp2() { scp -q -i "$K" -o "$O" -o UserKnownHostsFile="$H" -o HostKeyAlias=tmart -o ConnectTimeout=15 -o BatchMode=yes "$1" "ubuntu@$IP:$2" 2>&1 | sed "s/$IP/SERVER/g"; return "${PIPESTATUS[0]}"; }
+v() { printf %s "${!1}" | tr -d ' \r\n"'; }
+if [ "$1" = log ]; then r 'systemctl is-active tmart caddy; date; uptime; free -m | sed -n 2p; df -h / | tail -1; sudo journalctl -u tmart -n 40 --no-pager -o cat; python3 -c "
+import json;s=json.load(open(\"tmart/state.json\"));print({k:v.get(\"state\") for k,v in s[\"ig\"].items()}, s[\"tg\"][\"ok\"], s[\"tg\"].get(\"key\",{}).get(\"end\"))"'; exit; fi
+r 'echo ULANDI; . /etc/os-release; echo "$PRETTY_NAME"; free -m | sed -n 2p' || { echo "XATO: serverga kirib bo'lmadi"; exit 1; }
+echo "HOST: tmart $(r 'cat /etc/ssh/ssh_host_ed25519_key.pub' | cut -d" " -f1,2)"
+T=$(mktemp); tar -czf "$T" -C "$D/.." --exclude=.git --exclude=ish --exclude=s/x --exclude=__pycache__ . && cp2 "$T" tmart.tgz || exit 1
+printf 'TG_TOKEN=%s\nTG_CHAT_ID=%s\nBASE_URL=https://%s.sslip.io\n' "$(v TG_TOKEN)" "$(v TG_CHAT_ID)" "${IP//./-}" | r 'umask 077; cat > tmart.env'
+v BUFFER_KEY | r '[ -s buffer.key ] && cat >/dev/null || { umask 077; cat > buffer.key; }'      # botda almashtirilgan kalit saqlanib qoladi
+r "mkdir -p tmart && tar -xzf tmart.tgz -C tmart ./server/oracle && bash tmart/server/oracle/ornat.sh $IP"
