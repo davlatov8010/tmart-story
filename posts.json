@@ -2,421 +2,546 @@
  {
   "id": "2026-12-23a-v3",
   "time": "2026-12-23 10:00",
-  "image": "img/2026-12-23a-v3.jpg",
+  "image": "s/2026-12-23a-v3.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Kayfiyat cheki",
+  "base": "img/2026-12-23a-v3.jpg"
  },
  {
   "id": "2026-12-23b-v3",
   "time": "2026-12-23 18:00",
-  "image": "img/2026-12-23b-v3.jpg",
+  "image": "s/2026-12-23b-v3.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Qaynoq sevgi",
+  "base": "img/2026-12-23b-v3.jpg"
  },
  {
   "id": "2026-12-24a-v3",
   "time": "2026-12-24 10:00",
-  "image": "img/2026-12-24a-v3.jpg",
+  "image": "s/2026-12-24a-v3.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ob-havo",
+  "base": "img/2026-12-24a-v3.jpg"
  },
  {
   "id": "2026-12-24b-v3",
   "time": "2026-12-24 18:00",
-  "image": "img/2026-12-24b-v3.jpg",
+  "image": "s/2026-12-24b-v3.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Baxt formulasi",
+  "base": "img/2026-12-24b-v3.jpg"
  },
  {
   "id": "2026-12-25a-v3",
   "time": "2026-12-25 10:00",
-  "image": "img/2026-12-25a-v3.jpg",
+  "image": "s/2026-12-25a-v3.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ochlikdan baxtgacha",
+  "base": "img/2026-12-25a-v3.jpg"
  },
  {
   "id": "2026-12-25b-v3",
   "time": "2026-12-25 18:00",
-  "image": "img/2026-12-25b-v3.jpg",
+  "image": "s/2026-12-25b-v3.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Koreyaga uchamizmi?",
+  "base": "img/2026-12-25b-v3.jpg"
  },
  {
   "id": "2026-12-26a",
   "time": "2026-12-26 10:00",
-  "image": "img/2026-12-26a.jpg",
+  "image": "s/2026-12-26a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Shilp-shilp",
+  "base": "img/2026-12-26a.jpg"
  },
  {
   "id": "2026-12-26b",
   "time": "2026-12-26 18:00",
-  "image": "img/2026-12-26b.jpg",
+  "image": "s/2026-12-26b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Krossvord",
+  "base": "img/2026-12-26b.jpg"
  },
  {
   "id": "2026-12-27a",
   "time": "2026-12-27 10:00",
-  "image": "img/2026-12-27a.jpg",
+  "image": "s/2026-12-27a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Yo'l belgisi",
+  "base": "img/2026-12-27a.jpg"
  },
  {
   "id": "2026-12-27b",
   "time": "2026-12-27 18:00",
-  "image": "img/2026-12-27b.jpg",
+  "image": "s/2026-12-27b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Buldak qidirilmoqda",
+  "base": "img/2026-12-27b.jpg"
  },
  {
   "id": "2026-12-28a",
   "time": "2026-12-28 10:00",
-  "image": "img/2026-12-28a.jpg",
+  "image": "s/2026-12-28a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ishtaha.exe",
+  "base": "img/2026-12-28a.jpg"
  },
  {
   "id": "2026-12-28b",
   "time": "2026-12-28 18:00",
-  "image": "img/2026-12-28b.jpg",
+  "image": "s/2026-12-28b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyon sayyorasi",
+  "base": "img/2026-12-28b.jpg"
  },
  {
   "id": "2026-12-29a",
   "time": "2026-12-29 10:00",
-  "image": "img/2026-12-29a.jpg",
+  "image": "s/2026-12-29a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyon va tinchlik",
+  "base": "img/2026-12-29a.jpg"
  },
  {
   "id": "2026-12-29b",
   "time": "2026-12-29 18:00",
-  "image": "img/2026-12-29b.jpg",
+  "image": "s/2026-12-29b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Asosiy bahs 0:5",
+  "base": "img/2026-12-29b.jpg"
  },
  {
   "id": "2026-12-30a",
   "time": "2026-12-30 10:00",
-  "image": "img/2026-12-30a.jpg",
+  "image": "s/2026-12-30a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Lug'at: ram-yon",
+  "base": "img/2026-12-30a.jpg"
  },
  {
   "id": "2026-12-30b",
   "time": "2026-12-30 18:00",
-  "image": "img/2026-12-30b.jpg",
+  "image": "s/2026-12-30b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Tetris",
+  "base": "img/2026-12-30b.jpg"
  },
  {
   "id": "2026-12-31a",
   "time": "2026-12-31 10:00",
-  "image": "img/2026-12-31a.jpg",
+  "image": "s/2026-12-31a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "31-dekabr kalendari",
+  "fixed": true,
+  "base": "img/2026-12-31a.jpg"
  },
  {
   "id": "2026-12-31b",
   "time": "2026-12-31 18:00",
-  "image": "img/2026-12-31b.jpg",
+  "image": "s/2026-12-31b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "2027 mushagi",
+  "fixed": true,
+  "base": "img/2026-12-31b.jpg"
  },
  {
   "id": "2027-01-01a",
   "time": "2027-01-01 10:00",
-  "image": "img/2027-01-01a.jpg",
+  "image": "s/2027-01-01a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "7 ta javobsiz qo'ng'iroq",
+  "fixed": true,
+  "base": "img/2027-01-01a.jpg"
  },
  {
   "id": "2027-01-01b",
   "time": "2027-01-01 18:00",
-  "image": "img/2027-01-01b.jpg",
+  "image": "s/2027-01-01b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "2027 yuklanmoqda",
+  "fixed": true,
+  "base": "img/2027-01-01b.jpg"
  },
  {
   "id": "2027-01-02a",
   "time": "2027-01-02 10:00",
-  "image": "img/2027-01-02a.jpg",
+  "image": "s/2027-01-02a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Muzey surati",
+  "base": "img/2027-01-02a.jpg"
  },
  {
   "id": "2027-01-02b",
   "time": "2027-01-02 18:00",
-  "image": "img/2027-01-02b.jpg",
+  "image": "s/2027-01-02b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Baxt loyihasi",
+  "base": "img/2027-01-02b.jpg"
  },
  {
   "id": "2027-01-03a",
   "time": "2027-01-03 10:00",
-  "image": "img/2027-01-03a.jpg",
+  "image": "s/2027-01-03a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ko'z jadvali",
+  "base": "img/2027-01-03a.jpg"
  },
  {
   "id": "2027-01-03b",
   "time": "2027-01-03 18:00",
-  "image": "img/2027-01-03b.jpg",
+  "image": "s/2027-01-03b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyon magistri diplomi",
+  "base": "img/2027-01-03b.jpg"
  },
  {
   "id": "2027-01-04a",
   "time": "2027-01-04 10:00",
-  "image": "img/2027-01-04a.jpg",
+  "image": "s/2027-01-04a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Eng issiq hit",
+  "base": "img/2027-01-04a.jpg"
  },
  {
   "id": "2027-01-04b",
   "time": "2027-01-04 18:00",
-  "image": "img/2027-01-04b.jpg",
+  "image": "s/2027-01-04b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Yovuz ochlik bilan jang",
+  "base": "img/2027-01-04b.jpg"
  },
  {
   "id": "2027-01-05a",
   "time": "2027-01-05 10:00",
-  "image": "img/2027-01-05a.jpg",
+  "image": "s/2027-01-05a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Xazina xaritasi",
+  "base": "img/2027-01-05a.jpg"
  },
  {
   "id": "2027-01-05b",
   "time": "2027-01-05 18:00",
-  "image": "img/2027-01-05b.jpg",
+  "image": "s/2027-01-05b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Svetofor",
+  "base": "img/2027-01-05b.jpg"
  },
  {
   "id": "2027-01-06a",
   "time": "2027-01-06 10:00",
-  "image": "img/2027-01-06a.jpg",
+  "image": "s/2027-01-06a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyon burji",
+  "base": "img/2027-01-06a.jpg"
  },
  {
   "id": "2027-01-06b",
   "time": "2027-01-06 18:00",
-  "image": "img/2027-01-06b.jpg",
+  "image": "s/2027-01-06b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Pasport muhrlari",
+  "base": "img/2027-01-06b.jpg"
  },
  {
   "id": "2027-01-07a",
   "time": "2027-01-07 10:00",
-  "image": "img/2027-01-07a.jpg",
+  "image": "s/2027-01-07a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Tashxis: ramyon",
+  "base": "img/2027-01-07a.jpg"
  },
  {
   "id": "2027-01-07b",
   "time": "2027-01-07 18:00",
-  "image": "img/2027-01-07b.jpg",
+  "image": "s/2027-01-07b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Pochta markasi",
+  "base": "img/2027-01-07b.jpg"
  },
  {
   "id": "2027-01-08a",
   "time": "2027-01-08 10:00",
-  "image": "img/2027-01-08a.jpg",
+  "image": "s/2027-01-08a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Qidiruv: ochman",
+  "base": "img/2027-01-08a.jpg"
  },
  {
   "id": "2027-01-08b",
   "time": "2027-01-08 18:00",
-  "image": "img/2027-01-08b.jpg",
+  "image": "s/2027-01-08b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ish paytida nimani o'ylayman",
+  "base": "img/2027-01-08b.jpg"
  },
  {
   "id": "2027-01-09a",
   "time": "2027-01-09 10:00",
-  "image": "img/2027-01-09a.jpg",
+  "image": "s/2027-01-09a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Kiyim yorlig'i",
+  "base": "img/2027-01-09a.jpg"
  },
  {
   "id": "2027-01-09b",
   "time": "2027-01-09 18:00",
-  "image": "img/2027-01-09b.jpg",
+  "image": "s/2027-01-09b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyon Xabari gazetasi",
+  "fixed": true,
+  "base": "img/2027-01-09b.jpg"
  },
  {
   "id": "2027-01-10a",
   "time": "2027-01-10 10:00",
-  "image": "img/2027-01-10a.jpg",
+  "image": "s/2027-01-10a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Labirint",
+  "base": "img/2027-01-10a.jpg"
  },
  {
   "id": "2027-01-10b",
   "time": "2027-01-10 18:00",
-  "image": "img/2027-01-10b.jpg",
+  "image": "s/2027-01-10b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Och shahar neoni",
+  "base": "img/2027-01-10b.jpg"
  },
  {
   "id": "2027-01-11a",
   "time": "2027-01-11 10:00",
-  "image": "img/2027-01-11a.jpg",
+  "image": "s/2027-01-11a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Yig'ish qo'llanmasi",
+  "base": "img/2027-01-11a.jpg"
  },
  {
   "id": "2027-01-11b",
   "time": "2027-01-11 18:00",
-  "image": "img/2027-01-11b.jpg",
+  "image": "s/2027-01-11b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "1-masala",
+  "base": "img/2027-01-11b.jpg"
  },
  {
   "id": "2027-01-12a",
   "time": "2027-01-12 10:00",
-  "image": "img/2027-01-12a.jpg",
+  "image": "s/2027-01-12a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Kayfiyat tugmalari",
+  "base": "img/2027-01-12a.jpg"
  },
  {
   "id": "2027-01-12b",
   "time": "2027-01-12 18:00",
-  "image": "img/2027-01-12b.jpg",
+  "image": "s/2027-01-12b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Komiks",
+  "base": "img/2027-01-12b.jpg"
  },
  {
   "id": "2027-01-13a",
   "time": "2027-01-13 10:00",
-  "image": "img/2027-01-13a.jpg",
+  "image": "s/2027-01-13a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Buldak kartasi",
+  "base": "img/2027-01-13a.jpg"
  },
  {
   "id": "2027-01-13b",
   "time": "2027-01-13 18:00",
-  "image": "img/2027-01-13b.jpg",
+  "image": "s/2027-01-13b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Isinish termometri",
+  "base": "img/2027-01-13b.jpg"
  },
  {
   "id": "2027-01-14a",
   "time": "2027-01-14 10:00",
-  "image": "img/2027-01-14a.jpg",
+  "image": "s/2027-01-14a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Mazali mikslar kassetasi",
+  "base": "img/2027-01-14a.jpg"
  },
  {
   "id": "2027-01-14b",
   "time": "2027-01-14 18:00",
-  "image": "img/2027-01-14b.jpg",
+  "image": "s/2027-01-14b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyonxo'r guvohnomasi",
+  "base": "img/2027-01-14b.jpg"
  },
  {
   "id": "2027-01-15a",
   "time": "2027-01-15 10:00",
-  "image": "img/2027-01-15a.jpg",
+  "image": "s/2027-01-15a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Budilniklar",
+  "base": "img/2027-01-15a.jpg"
  },
  {
   "id": "2027-01-15b",
   "time": "2027-01-15 18:00",
-  "image": "img/2027-01-15b.jpg",
+  "image": "s/2027-01-15b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Mehmon keldi, Koreyadan",
+  "base": "img/2027-01-15b.jpg"
  },
  {
   "id": "2027-01-16a",
   "time": "2027-01-16 10:00",
-  "image": "img/2027-01-16a.jpg",
+  "image": "s/2027-01-16a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Muzlatkichdagi xatlar",
+  "base": "img/2027-01-16a.jpg"
  },
  {
   "id": "2027-01-16b",
   "time": "2027-01-16 18:00",
-  "image": "img/2027-01-16b.jpg",
+  "image": "s/2027-01-16b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Aysberg",
+  "base": "img/2027-01-16b.jpg"
  },
  {
   "id": "2027-01-17a",
   "time": "2027-01-17 10:00",
-  "image": "img/2027-01-17a.jpg",
+  "image": "s/2027-01-17a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ishtaha tezligi",
+  "base": "img/2027-01-17a.jpg"
  },
  {
   "id": "2027-01-17b",
   "time": "2027-01-17 18:00",
-  "image": "img/2027-01-17b.jpg",
+  "image": "s/2027-01-17b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Buldak vulqoni",
+  "base": "img/2027-01-17b.jpg"
  },
  {
   "id": "2027-01-18a",
   "time": "2027-01-18 10:00",
-  "image": "img/2027-01-18a.jpg",
+  "image": "s/2027-01-18a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Yurak aldamaydi",
+  "base": "img/2027-01-18a.jpg"
  },
  {
   "id": "2027-01-18b",
   "time": "2027-01-18 18:00",
-  "image": "img/2027-01-18b.jpg",
+  "image": "s/2027-01-18b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Lift",
+  "base": "img/2027-01-18b.jpg"
  },
  {
   "id": "2027-01-19a",
   "time": "2027-01-19 10:00",
-  "image": "img/2027-01-19a.jpg",
+  "image": "s/2027-01-19a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Ramyon-bingo",
+  "base": "img/2027-01-19a.jpg"
  },
  {
   "id": "2027-01-19b",
   "time": "2027-01-19 18:00",
-  "image": "img/2027-01-19b.jpg",
+  "image": "s/2027-01-19b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Och qorinning sevgi maktubi",
+  "base": "img/2027-01-19b.jpg"
  },
  {
   "id": "2027-01-20a",
   "time": "2027-01-20 10:00",
-  "image": "img/2027-01-20a.jpg",
+  "image": "s/2027-01-20a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Hammasidan og'irroq",
+  "base": "img/2027-01-20a.jpg"
  },
  {
   "id": "2027-01-20b",
   "time": "2027-01-20 18:00",
-  "image": "img/2027-01-20b.jpg",
+  "image": "s/2027-01-20b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Teatr: bosh rolda Ramyon",
+  "base": "img/2027-01-20b.jpg"
  },
  {
   "id": "2027-01-21a",
   "time": "2027-01-21 10:00",
-  "image": "img/2027-01-21a.jpg",
+  "image": "s/2027-01-21a.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Shtrix-kod",
+  "base": "img/2027-01-21a.jpg"
  },
  {
   "id": "2027-01-21b",
   "time": "2027-01-21 18:00",
-  "image": "img/2027-01-21b.jpg",
+  "image": "s/2027-01-21b.jpg",
   "type": "story",
-  "ok": false
+  "ok": false,
+  "title": "Och va to'q",
+  "base": "img/2027-01-21b.jpg"
  }
 ]

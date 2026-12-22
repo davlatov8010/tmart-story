@@ -1,8 +1,15 @@
-"""Telegram bot: rasmni egasiga yuboradi, "Qo'yamiz" bosilsa tasdiqlaydi."""
-import datetime as dt, json, os, urllib.error, urllib.request
+"""Telegram bot: rasmni egasiga yuboradi, tugmalar va menyuga javob beradi."""
+import datetime as dt, json, os, time, urllib.error, urllib.request
 import poster
+from sana import DAYS, MON
 API = os.environ.get("TMART_TG_API", "https://api.telegram.org")
 AHEAD = dt.timedelta(hours=16)      # rasm chiqishidan shuncha oldin yuboriladi
+SOON = dt.timedelta(hours=1)        # tanlanmagan rasmni shuncha oldin eslatadi
+LISTEN = float(os.environ.get("TMART_LISTEN", "120"))   # tugma bosilgach yana shuncha soniya kutib turadi
+VER = 3                             # ko'rinish o'zgarsa oshiriladi: menyu va eski rasm yozuvi yangilanadi
+PLAN, HELP = "📅 Reja", "❓ Yordam"
+MENU = {"keyboard": [[{"text": PLAN}, {"text": HELP}]], "resize_keyboard": True, "is_persistent": True}
+
 def call(method, **a):
     r = urllib.request.Request(f"{API}/bot{os.environ['TG_TOKEN'].strip()}/{method}", json.dumps(a).encode(), {"Content-Type": "application/json"})
     try:
@@ -12,37 +19,140 @@ def call(method, **a):
         except Exception: m = ""
         raise RuntimeError(f"Telegram {method}: HTTP {e.code} {m}") from None
     except urllib.error.URLError: raise RuntimeError(f"Telegram {method}: ulanib bo'lmadi") from None
+def owner(): return os.environ.get("TG_CHAT_ID", "").strip()
+def auto(): return bool(os.environ.get("IG_TOKEN", "").strip())      # Instagram ulanganmi
+def now(): return dt.datetime.now(poster.TZ)
 def when(p): return dt.datetime.strptime(p["time"], "%Y-%m-%d %H:%M").replace(tzinfo=poster.TZ)
-def kb(*rows): return {"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in r] for r in rows]}
+def day(d):
+    n = (d.date() - now().date()).days
+    return {0: "Bugun, ", 1: "Ertaga, "}.get(n, "") + f"{d.day}-{MON[d.month-1]}, {DAYS[d.weekday()]}"
 
-def step(posts, s, done, image_url):
-    """s: {offset, sent, ok}. Tugmalarni o'qiydi, keyin yangi rasmlarni yuboradi."""
-    chat = os.environ.get("TG_CHAT_ID", "").strip(); by = {p["id"]: p for p in posts}; now = dt.datetime.now(poster.TZ)
-    for u in call("getUpdates", offset=s.get("offset", 0), timeout=0, allowed_updates=["message", "callback_query"]):
-        s["offset"] = u["update_id"] + 1
+class Bot:
+    """s: {offset, sent, ok, did, swap, seen, rem, ver}; done: Instagramga chiqqanlar."""
+    def __init__(b, posts, s, done, url, prep=None):
+        b.posts, b.s, b.done, b.url, b.prep = posts, s, done, url, prep; b.by = {p["id"]: p for p in posts}
+        for k in ("sent", "ok", "did", "swap", "seen", "rem"): s.setdefault(k, {})
+    def src(b, p): return b.by.get(b.s["swap"].get(p["id"]), p)       # almashtirilgan bo'lsa, boshqa rasm
+    def img(b, p):
+        n = b.src(p); return p["image"] if n is p else f"s/x/{p['id']}_{n['id']}.jpg"     # shu kun sanasi yozilgan nusxa
+    def final(b):
+        """Instagramga beriladigan ro'yxat: almashtirish va tasdiqlar hisobga olingan."""
+        return [{**p, "image": b.img(p), "ok": p["id"] not in b.s["did"] and b.s["ok"].get(p["id"], p.get("ok") is True)} for p in b.posts]
+    def icon(b, k): return "🎉" if k in b.done or k in b.s["did"] else {True: "✅", False: "❌"}.get(b.s["ok"].get(k), "▫️")
+    def view(b, p):
+        k, t, ok = p["id"], when(p), b.s["ok"].get(p["id"]); hm = f"{t:%H:%M}"; past = now() >= t + poster.LATE
+        yes, no, sw = ("✅ Qo'yamiz", "ok:" + k), ("❌ Yo'q", "no:" + k), ("🔄 Boshqasini ber", "sw:" + k)
+        swap = [] if b.src(p).get("fixed") else [sw]; full = False
+        if k in b.done: st, rows = "🎉 Instagramga chiqdi.", []
+        elif k in b.s["did"]: st, rows = "🎉 Qo'yilgan. Barakalla!", []
+        elif past: st, rows = "⏰ Vaqti o'tib ketdi.", []
+        elif ok is True and auto(): st, rows = f"✅ Tasdiqlandi. {hm} da o'zi chiqadi.", [[("❌ Bekor qilish", "no:" + k)]]
+        elif ok is True: full = True; st, rows = f"✅ Tanlandi. {hm} da eslataman.\n\n1. Rasmni oching va saqlang\n2. Instagram story'ga qo'ying\n3. «Qo'ydim» ni bosing", [[("📲 Qo'ydim", "did:" + k)], [("❌ Bekor qilish", "no:" + k)]]
+        elif ok is False: st, rows = "❌ Bu story qo'yilmaydi.", [[("✅ Qo'yamiz", "ok:" + k), *swap]]
+        else: st, rows = "Qo'yamizmi?", [[yes], [*swap, no]]
+        kb = [[{"text": a, "callback_data": d} for a, d in r] for r in rows]
+        if full: kb.insert(0, [{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}])
+        return f"🍜 <b>{b.src(p).get('title', 'Story')}</b>\n🗓 {day(t)}, {hm}\n\n{st}", {"inline_keyboard": kb}
+    def say(b, text, **a): return call("sendMessage", chat_id=owner(), text=text, parse_mode="HTML", **a)
+    def redraw(b, p, mid, media=False):
+        c, kb = b.view(p)
         try:
-            m, q = u.get("message"), u.get("callback_query")
-            if m and not chat and m["chat"]["type"] == "private":
-                call("sendMessage", chat_id=m["chat"]["id"], text=f"Sizning raqamingiz: {m['chat']['id']}\nUni GitHub'da TG_CHAT_ID ga qo'ying."); continue
-            if not q or not chat or str(q["from"]["id"]) != chat: continue       # faqat egasi
-            act, _, key = q["data"].partition(":"); p = by.get(key)
-            if not p or act not in ("ok", "no"): continue
-            if key in done: note = "Bu post allaqachon joylangan"
-            elif act == "ok":
-                s.setdefault("ok", {})[key] = True
-                note = "⏰ Vaqti o'tib ketgan, joylanmaydi" if now >= when(p) + poster.LATE else f"✅ Tasdiqlandi: {when(p):%d.%m, %H:%M}"
-            else: s.setdefault("ok", {})[key] = False; note = "❌ Qo'yilmaydi"
-            rows = [] if key in done else [[("✅ Qo'yamiz", "ok:" + key)]] if act == "no" else [[("❌ Bekor qilish", "no:" + key)]]
-            call("editMessageReplyMarkup", chat_id=chat, message_id=q["message"]["message_id"], reply_markup=kb([(note, "-")], *rows))
-        except Exception as e: poster.log(f"XATO: {e}")
-    if not chat: return
-    for p in posts:
-        key = p["id"]
-        if key in s.setdefault("sent", {}) or key in done or not when(p) - AHEAD <= now < when(p) + poster.LATE: continue
-        try:
-            r = call("sendPhoto", chat_id=chat, photo=image_url(p), caption=f"🕙 {when(p):%d.%m, %H:%M} da {'story' if p.get('type')=='story' else 'post'} bo'lib chiqadi\n\n{p.get('caption','')}"[:1024], reply_markup=kb([("✅ Qo'yamiz", "ok:" + key), ("❌ Yo'q", "no:" + key)]))
-            s["sent"][key] = r["message_id"]
-        except Exception as e: poster.log(f"XATO: {e}")
-def tell(t):
-    chat = os.environ.get("TG_CHAT_ID", "").strip()
-    if chat: call("sendMessage", chat_id=chat, text=t)
+            if media: call("editMessageMedia", chat_id=owner(), message_id=mid, media=dict(type="photo", media=b.url(b.img(p)), caption=c, parse_mode="HTML"), reply_markup=kb)
+            else: call("editMessageCaption", chat_id=owner(), message_id=mid, caption=c, parse_mode="HTML", reply_markup=kb)
+        except RuntimeError as e:
+            if "not modified" not in str(e): raise
+    def swap(b, p):
+        """Rasmni jadval oxiridagi, hali yuborilmagan rasm bilan almashtiradi."""
+        s, k, cur = b.s, p["id"], b.src(p); seen = s["seen"].setdefault(k, [])
+        if cur.get("fixed"): return False
+        for z in reversed(b.posts):
+            n = b.src(z)
+            if z["id"] == k or z["id"] in s["sent"] or z["id"] in b.done or when(z) - AHEAD <= now() or n.get("fixed") or n["id"] in seen: continue
+            if b.prep: b.prep([(p, n, f"s/x/{k}_{n['id']}.jpg"), (z, cur, f"s/x/{z['id']}_{cur['id']}.jpg")])
+            seen.append(cur["id"]); s["swap"][k] = n["id"]; s["swap"][z["id"]] = cur["id"]; s["ok"].pop(k, None); return True
+        return False
+    def press(b, q):
+        act, _, k = q["data"].partition(":"); p = b.by.get(k); mid = q["message"]["message_id"]; note = ""; media = False
+        if not p:
+            note = "Bu eski rasm, o'rniga yangisi bor"
+            call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
+        elif act in ("ok", "no", "sw", "did"):
+            if k not in b.done and k not in b.s["did"] and now() < when(p) + poster.LATE:
+                if act == "sw":
+                    media = b.swap(p); note = "Mana, boshqasi!" if media else "Zaxirada boshqa rasm qolmadi"
+                elif act == "did": b.s["did"][k] = True
+                else: b.s["ok"][k] = act == "ok"
+            main = b.s["sent"].get(k, mid); b.redraw(p, main, media)
+            if mid != main: call("editMessageReplyMarkup", chat_id=owner(), message_id=mid, reply_markup={"inline_keyboard": []})
+        try: call("answerCallbackQuery", callback_query_id=q["id"], text=note)
+        except RuntimeError: pass         # eskirgan bosish: Telegram javobni qabul qilmaydi
+        if note and not media: b.say(note)
+    def plan(b):
+        a, d0 = [], None
+        for p in b.posts:
+            t = when(p)
+            if not now().date() <= t.date() < now().date() + dt.timedelta(days=7): continue
+            if t.date() != d0: d0 = t.date(); a.append(f"\n<b>{day(t)}</b>")
+            a.append(f"{b.icon(p['id'])} {t:%H:%M}  {b.src(p).get('title', 'Story')}")
+        return "📅 <b>7 kunlik reja</b>\n" + "\n".join(a or ["\nReja bo'sh."]) + "\n\n🎉 qo'yildi  ✅ tanlandi  ❌ bekor  ▫️ kutmoqda\n\n" + b.stat()
+    def stat(b):
+        left = [p for p in b.posts if when(p) > now()]; n = len([p for p in b.posts if p["id"] in b.done or p["id"] in b.s["did"]])
+        return (f"Qo'yilgan: {n} ta, oldinda: {len(left)} ta" + (f" ({when(left[-1]).day}-{MON[when(left[-1]).month-1]}gacha)\n" if left else "\n")
+                + ("Instagram ulangan: story o'zi chiqadi" if auto() else "Instagram ulanmagan: story'ni o'zingiz qo'yasiz"))
+    def help(b):
+        return ("❓ <b>Bot qanday ishlaydi</b>\n\nHar kuni 2 ta story yuboraman: 10:00 va 18:00 uchun.\n\n✅ <b>Qo'yamiz</b>: rasm yoqdi\n🔄 <b>Boshqasini ber</b>: o'rniga boshqa rasm\n❌ <b>Yo'q</b>: bu safar story qo'yilmaydi\n"
+                + ("" if auto() else "📲 <b>Qo'ydim</b>: Instagramga qo'yib bo'ldingiz\n") + "\n⏳ Javob 10 daqiqagacha, ba'zan ko'proq kechikishi mumkin. Tugmani bir marta bosib kutsangiz bo'ldi. Tunda ishlamayman (23:00–08:00).")
+    def read(b, wait=0):
+        """Yangi xabar va bosishlarni o'qiydi; nechta bo'lganini qaytaradi."""
+        ups = call("getUpdates", offset=b.s.get("offset", 0), timeout=wait, allowed_updates=["message", "callback_query"])
+        for u in ups:
+            b.s["offset"] = u["update_id"] + 1
+            try:
+                m, q = u.get("message"), u.get("callback_query")
+                if m and not owner() and m["chat"]["type"] == "private":
+                    call("sendMessage", chat_id=m["chat"]["id"], text=f"Sizning raqamingiz: {m['chat']['id']}\nUni GitHub'da TG_CHAT_ID ga qo'ying."); continue
+                if not owner() or str((q or m)["from"]["id"]) != owner(): continue       # faqat egasi
+                if q: b.press(q)
+                else:
+                    t = m.get("text", ""); f = b.plan if t in (PLAN, "/reja") else b.help
+                    b.say(f(), reply_markup=MENU)
+            except Exception as e: poster.log(f"XATO: {e}")
+        return len(ups)
+    def upgrade(b):
+        call("setMyCommands", commands=[dict(command="reja", description="7 kunlik reja"), dict(command="yordam", description="Tugmalar nima qiladi")])
+        call("setMyShortDescription", short_description="T-MART uchun har kuni 2 ta tayyor story")
+        call("setMyDescription", description="🍜 T-MART story yordamchisi\n\nHar kuni 2 ta tayyor story yuboraman. Siz tanlaysiz: qo'yamiz, boshqasi yoki yo'q.")
+        b.say("✨ <b>Bot yangilandi</b>\n\n🗓 Har rasmda sanasi yozilgan\n🔄 Yoqmasa, bir bosishda almashtirasiz\n⏰ Vaqti kelganda eslataman\n📅 Reja pastdagi menyuda", reply_markup=MENU)
+        b.s["ver"] = VER
+        for k, mid in b.s["sent"].items():
+            if k in b.by and now() < when(b.by[k]) + poster.LATE:
+                try: b.redraw(b.by[k], mid, True)
+                except Exception as e: poster.log(f"XATO: {e}")
+    def send(b):
+        """Yangi rasmlar va eslatmalar."""
+        s = b.s
+        for p in b.posts:
+            k, t = p["id"], when(p)
+            if k in b.done or k in s["did"] or not t - AHEAD <= now() < t + poster.LATE: continue
+            try:
+                if k not in s["sent"]:
+                    c, kb = b.view(p); s["sent"][k] = call("sendPhoto", chat_id=owner(), photo=b.url(b.img(p)), caption=c, parse_mode="HTML", reply_markup=kb)["message_id"]
+                    if t - SOON <= now(): s["rem"][k] = "soon"
+                    continue
+                r = {"reply_parameters": {"message_id": s["sent"][k], "allow_sending_without_reply": True}}; name = b.src(p).get("title", "Story"); ok = s["ok"].get(k)
+                if ok is None and k not in s["rem"] and t - SOON <= now() < t:
+                    b.say(f"⏰ «{name}» {t:%H:%M} ga rejalangan, hali tanlamadingiz. Yuqoridagi rasmda ✅ yoki 🔄 ni bosing.", **r); s["rem"][k] = "soon"
+                elif ok is True and not auto() and s["rem"].get(k) != "now" and now() >= t:
+                    b.say(f"📲 Vaqti keldi! «{name}» ni Instagram story'ga qo'ying.", **r, reply_markup={"inline_keyboard": [[{"text": "⬇️ Rasmni ochish", "url": b.url(b.img(p))}], [{"text": "📲 Qo'ydim", "callback_data": "did:" + k}]]}); s["rem"][k] = "now"
+            except Exception as e: poster.log(f"XATO: {e}")
+    def step(b):
+        n = b.read()
+        if owner():
+            if b.s.get("ver") != VER: b.upgrade()
+            b.send()
+        return n
+    def listen(b, saved):
+        """Egasi hozir botda: yana bir oz kutib, bosishlarga darrov javob beradi."""
+        end = time.time() + LISTEN
+        while (left := end - time.time()) > 1:
+            if b.read(int(min(25, left))): saved()

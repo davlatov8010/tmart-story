@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - run: python3 -m pip install -q --break-system-packages pillow
       - run: python3 ci.py
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}

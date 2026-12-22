@@ -1,7 +1,7 @@
 """GitHub Actions uchun: Telegram tasdig'ini o'qiydi va tasdiqlangan postni Instagramga joylaydi."""
-import json, os, sys, tempfile, time, urllib.parse
+import json, os, subprocess, sys, tempfile, time, urllib.parse
 here = os.path.dirname(os.path.abspath(__file__)); h = tempfile.mkdtemp(); os.environ["TMART_HOME"] = h
-import poster, tg
+import poster, sana, tg
 poster.HOME = h; S = here + "/state.json"
 env = lambda n: os.environ.get(n, "").strip()
 full = json.load(open(S, encoding="utf-8")) if os.path.exists(S) else {}
@@ -9,25 +9,36 @@ full.setdefault("ig", {}); full.setdefault("tg", {})
 def keep():
     with open(S, "w", encoding="utf-8") as f: json.dump(full, f, ensure_ascii=False, indent=1)
 posts = json.load(open(here + "/posts.json", encoding="utf-8")); rc = 0
-url = lambda p: f"https://raw.githubusercontent.com/{env('GITHUB_REPOSITORY')}/{env('GITHUB_REF_NAME')}/{urllib.parse.quote(p['image'])}"
+url = lambda p: f"https://raw.githubusercontent.com/{env('GITHUB_REPOSITORY')}/{env('GITHUB_REF_NAME')}/{urllib.parse.quote(p)}"
+def prep(jobs):
+    """Almashtirilgan rasmlarga yangi sanani yozib, omborga yuklaydi (Telegram va Instagram havoladan oladi)."""
+    for p, n, out in jobs: sana.draw(n["base"], out, n["id"], tg.when(p))
+    g = lambda *a: subprocess.run(["git", "-C", here, "-c", "user.name=tmart-bot", "-c", "user.email=tmart-bot@users.noreply.github.com", *a], check=True, capture_output=True, timeout=60)
+    g("add", *[o for _, _, o in jobs]); g("commit", "-qm", "Almashtirilgan rasm"); g("pull", "-q", "--rebase", "--autostash"); g("push", "-q")
+bot = tg.Bot(posts, full["tg"], full["ig"], url, prep); active = 0
 if env("TG_TOKEN"):
-    try: tg.step(posts, full["tg"], full["ig"], url)
+    try: active = bot.step()
     except Exception as e: poster.log(f"XATO: {e}"); rc = 1
     keep()
-ok = full["tg"].get("ok", {})
 if env("IG_TOKEN"):
     os.mkdir(h + "/content")
-    with open(h + "/content/posts.json", "w", encoding="utf-8") as f: json.dump([{**p, "ok": ok.get(p["id"], p.get("ok") is True)} for p in posts], f)
+    with open(h + "/content/posts.json", "w", encoding="utf-8") as f: json.dump(bot.final(), f)
     poster.save("state.json", full["ig"]); before = set(full["ig"]); err = ""
     try:
         me = poster.call("GET", "me", fields="user_id,username", access_token=env("IG_TOKEN"))
         poster.save("config.json", dict(repo=env("GITHUB_REPOSITORY"), branch=env("GITHUB_REF_NAME"), token=env("IG_TOKEN"), token_time=time.time(), user_id=str(me["user_id"])))
         rc = poster.main(pull=False) or rc
     except Exception as e: err = str(e); poster.log(f"XATO: {e}"); rc = 1
-    full["ig"] = poster.load("state.json"); keep()
+    new = poster.load("state.json"); full["ig"].clear(); full["ig"].update(new); keep()
     if env("TG_TOKEN"):
         try:
             for k in set(full["ig"]) - before:
-                tg.tell(f"🎉 Instagramga joylandi: {k}" if full["ig"][k]["state"] == "joylandi" else f"⚠️ {k}: javob kelmadi. Instagramni tekshiring.")
+                p = bot.by[k]; name = bot.src(p).get("title", k)
+                bot.say(f"🎉 «{name}» Instagramga chiqdi!" if full["ig"][k]["state"] == "joylandi" else f"⚠️ «{name}»: Instagramdan javob kelmadi. Sahifangizni tekshirib ko'ring.")
+                if k in full["tg"]["sent"]: bot.redraw(p, full["tg"]["sent"][k])
         except Exception as e: poster.log(f"XATO: {e}")
+if env("TG_TOKEN") and env("TG_CHAT_ID") and active:
+    try: bot.listen(keep)
+    except Exception as e: poster.log(f"XATO: {e}")
+    keep()
 sys.exit(rc)
